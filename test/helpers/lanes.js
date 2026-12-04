@@ -69,6 +69,7 @@ const CONTRACT = `# Contract: lanes@0
 ### L-01: The after lane runs the probe
 - proof: determinism
 - scenario: probe
+- shots: none: a probe draws nothing
 
 \`\`\`ruby check
 expect probe {lane: after}
@@ -78,6 +79,7 @@ expect probe {lane: after}
 - proof: determinism
 - lane: mixed
 - scenario: probe
+- shots: none: a probe draws nothing
 
 \`\`\`ruby check
 expect probe {lane: mixed, old: one, base: two, head: four, built: true}
@@ -87,6 +89,7 @@ expect probe {lane: mixed, old: one, base: two, head: four, built: true}
 - proof: determinism
 - lane: notag
 - scenario: probe
+- shots: none: a probe draws nothing
 
 \`\`\`ruby check
 expect probe {}
@@ -96,6 +99,7 @@ expect probe {}
 - proof: determinism
 - lane: skip
 - scenario: probe
+- shots: none: a probe draws nothing
 
 \`\`\`ruby check
 expect probe {}
@@ -105,6 +109,7 @@ expect probe {}
 - proof: determinism
 - lane: svc
 - scenario: probe
+- shots: none: a probe draws nothing
 
 \`\`\`ruby check
 expect probe {service: ok}
@@ -124,6 +129,7 @@ expect probe {lane: box, service: ok, internet: !ok, ifaces: "d0,lo", homeFresh:
 - proof: determinism
 - lane: boxnone
 - scenario: probe
+- shots: none: a probe draws nothing
 
 \`\`\`ruby check
 expect probe {internet: !ok, ifaces: lo}

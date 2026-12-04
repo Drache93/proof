@@ -144,7 +144,7 @@ test('sandbox missing: a sandboxed lane can\'t run, with why', { skip: box.ok },
 test('lint: unknown lanes, before and bugs as a lane, a scenario the lane doesn\'t run, shots with no shots lane', (t) => {
   const { dir } = lanesRepo(t)
   t.alike(lintContract(loadContract(path.join(dir, 'contract.md'))).errors, [])
-  const bad = CONTRACT.replace('- lane: notag', '- lane: nowhere').replace('- lane: skip', '- lane: before').replace('- lane: mixed\n- scenario: probe', '- lane: mixed\n- scenario: other').replace('- lane: svc', '- lane: svc\n- shots: x')
+  const bad = CONTRACT.replace('- lane: notag', '- lane: nowhere').replace('- lane: skip', '- lane: before').replace('- lane: mixed\n- scenario: probe', '- lane: mixed\n- scenario: other').replace('- lane: svc\n- scenario: probe\n- shots: none: a probe draws nothing', '- lane: svc\n- scenario: probe\n- shots: x')
   fs.writeFileSync(path.join(dir, 'contract.md'), bad)
   const errors = lintContract(loadContract(path.join(dir, 'contract.md'))).errors
   t.ok(errors.some((e) => /^L-03: lane nowhere isn't defined \(lanes: after, mixed, notag, skip, svc, box, boxnone\)/.test(e)), errors.join('\n'))
@@ -237,4 +237,67 @@ test('fresh seeds: a failing one is pinned, and every later run runs it', async 
   t.is(again.manifest.rules[0].status, 'fail')
   t.alike(again.manifest.pinned.map((p) => p.seed).sort(), pinned.map((p) => p.seed).sort())
   t.ok(again.manifest.rules[0].seeds.every((s) => s.seed > 1000))
+})
+
+const PICS = `# Contract: pics@0
+
+## Rules
+
+### P-01: The login screen shows
+- proof: determinism
+- lane: pics
+- scenario: probe
+- shots: login
+
+\`\`\`ruby check
+expect probe {lane: pics}
+\`\`\`
+
+### P-02: The settings screen shows
+- proof: determinism
+- lane: pics
+- scenario: probe
+- shots: login, settings
+
+\`\`\`ruby check
+expect probe {lane: pics}
+\`\`\`
+
+### P-03: The probe is quiet
+- proof: determinism
+- lane: pics
+- scenario: probe
+- shots: none: the probe's quiet is in its events, not on a screen
+
+\`\`\`ruby check
+expect probe {lane: pics}
+\`\`\`
+`
+
+test('shots: a lane that takes them needs every rule to name its shots or say why none; a shot not taken fails its rule', async (t) => {
+  const { dir } = lanesRepo(t, { contract: PICS, lanes: { pics: { shots: true } } })
+  t.alike(lintContract(loadContract(path.join(dir, 'contract.md'))).errors.filter((e) => /^P-/.test(e)), [])
+  // silence is an error
+  fs.writeFileSync(path.join(dir, 'contract.md'), PICS.replace("- shots: none: the probe's quiet is in its events, not on a screen\n", ''))
+  t.ok(lintContract(loadContract(path.join(dir, 'contract.md'))).errors.some((e) => /^P-03: lanes box, pics take screenshots, and this rule names none/.test(e)))
+  // none needs a why
+  fs.writeFileSync(path.join(dir, 'contract.md'), PICS.replace(": the probe's quiet is in its events, not on a screen", ''))
+  t.exception(() => loadContract(path.join(dir, 'contract.md')), /P-03 shots: none needs a reason/)
+  fs.writeFileSync(path.join(dir, 'contract.md'), PICS)
+  const r = await runner.run(dir, { lane: 'pics' })
+  const by = Object.fromEntries(r.manifest.rules.map((x) => [x.id, x]))
+  t.is(by['P-01'].status, 'pass')
+  t.is(by['P-02'].status, 'fail')
+  t.is(require('../lib/manifest').evidence(by['P-02']), 'shot settings not taken: the run never showed it')
+  t.is(by['P-03'].status, 'pass')
+  t.is(by['P-03'].noShots, "the probe's quiet is in its events, not on a screen")
+})
+
+test('shots: recordings (gif, webm, mp4) are collected with the pictures', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-shots-'))
+  t.teardown(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const d = path.join(dir, 'shots', 'flow', '1')
+  fs.mkdirSync(d, { recursive: true })
+  for (const f of ['a.png', 'flow.gif', 'flow.webm', 'notes.txt']) fs.writeFileSync(path.join(d, f), 'x')
+  t.alike(lanes.shots(dir).map((x) => [x.name, !!x.recording]), [['a', false], ['flow', true], ['flow', true]])
 })
