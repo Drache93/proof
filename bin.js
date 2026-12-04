@@ -320,7 +320,7 @@ const ruleFlags = () => [flag('--rule <ids>', 'Only these rules: ID,ID (or part/
 const mode = () => flag('--mode <mode>', 'How "before" is decided').choices(['strict', 'causal'])
 
 const commands = [
-  command('cases', summary('List cases and their last results'), description('Cases are found in $PROOF_CASES (colon-separated), ./proof and ./cases.\nA feature is listed with its parts.'), json(), cases),
+  command('cases', summary('List cases and their last results'), description('Cases are found in ./proof and ./cases, every --with repo, and $PROOF_CASES\n(colon-separated). A feature is listed with its parts.'), json(), cases),
   command(
     'run',
     summary('Run scenarios, check every rule, write the manifest'),
@@ -400,6 +400,8 @@ const cli = command(
   description('<case> is a case folder or its name; a feature is a folder of cases (parts),\nand a part is named feature/part.'),
   footer(s.dim('proof <command> --help for its flags · docs/spec.md for the contract language')),
   flag('--version|-v', 'Print the version'),
+  flag('-C <dir>', 'Run as if proof was started in <dir>, like git -C (any command)'),
+  flag('--with <repo>', "Another repo (or its proof/ folder) holding parts of the same features; repeatable (any command)"),
   bail(onbail),
   ...commands,
   command('help', summary('Help for a command'), arg('[command]', 'The command'), ({ args }) => {
@@ -410,4 +412,34 @@ const cli = command(
   ({ flags }) => process.stdout.write(flags.version ? version + '\n' : cli.help() + '\n')
 )
 
-cli.parse(process.argv.slice(2))
+// -C and --with apply to every command, so they're taken out before the command parses its own flags.
+// --with paths are relative to where proof was started, -C or not.
+function scoped(argv) {
+  const rest = []
+  const extra = []
+  let dir = null
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    const value = (name) => {
+      if (a.startsWith(name + '=')) return a.slice(name.length + 1)
+      if (i + 1 >= argv.length) throw new Error(`${name} needs a value`)
+      return argv[++i]
+    }
+    if (a === '-C' || a === '--cwd' || a.startsWith('--cwd=')) dir = value(a.startsWith('--cwd') ? '--cwd' : '-C')
+    else if (a === '--with' || a.startsWith('--with=')) extra.push(path.resolve(value('--with')))
+    else rest.push(a)
+  }
+  return { rest, dir, extra }
+}
+
+try {
+  const { rest, dir, extra } = scoped(process.argv.slice(2))
+  if (dir) {
+    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`-C ${dir}: no such folder`)
+    process.chdir(dir)
+  }
+  proof.runner.configure({ with: extra })
+  cli.parse(rest)
+} catch (err) {
+  onbail({ err })
+}

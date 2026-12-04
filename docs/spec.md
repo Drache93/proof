@@ -180,7 +180,7 @@ Contracts live in the repo they prove, under `proof/<feature>/<part>/` (a `contr
 
 A feature is a folder with `requirements.md` and one subfolder per part, each a case. `covers:` is counted across all parts, `relies on: part/ID` must name a real rule, and `proof run <feature>` runs every part and writes one manifest with rules named `part/ID`. A part is addressed as `<feature>/<part>`.
 
-**A feature split across repos.** Each repo holds the parts it proves, in a feature folder of the same name: `core` in one repo's `proof/<feature>/`, `app` in another's. The same feature folder name in several case roots is one feature, its parts merged (a part name may appear only once). Its home is the folder holding `requirements.md`, where the feature's manifest is written. List both repos' `proof/` folders in `$PROOF_CASES` to lint or run the whole feature.
+**A feature split across repos.** Each repo holds the parts it proves, in a feature folder of the same name: `core` in one repo's `proof/<feature>/`, `app` in another's. The same feature folder name in several case roots is one feature, its parts merged (a part name may appear only once). Its home is the folder holding `requirements.md`, where the feature's manifest is written. To lint or run the whole feature from one repo, name the other with `--with <repo>` (repeatable; a repo's `proof/` folder is found, or give the folder itself). `$PROOF_CASES` (colon-separated) adds roots too, for CI. `-C <dir>` runs any command as if proof was started in `<dir>`, like `git -C`; `--with` paths stay relative to where proof was started. The MCP tools take the same two options as `cwd` and `with`.
 
 ## 4. Scenarios
 

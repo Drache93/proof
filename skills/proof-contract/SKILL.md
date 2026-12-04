@@ -24,7 +24,7 @@ app-repo/proof/<feature>/app/contract.md       proving only what the app owns
 core-repo/proof/<feature>/core/contract.md     proving only what core owns
 ```
 
-proof finds cases in `$PROOF_CASES` (colon-separated), `./proof` and `./cases`; the same feature folder in several roots is one feature. To lint or run a split feature, list both repos' `proof/` folders: `PROOF_CASES=<app-repo>/proof:<core-repo>/proof proof lint <feature>`.
+proof finds cases in `./proof` and `./cases` of the folder it works from (`-C <dir>`, or `cwd` in the MCP tools), plus every `--with <repo>` (`with` in MCP); the same feature folder in several repos is one feature. To lint or run a split feature from the app repo: `proof lint <feature> --with <core-repo>`.
 
 Split by **who owns the behaviour**, not by where it's visible: the picker is the app's, the stored choice is wherever it's stored today, routing is core's. Each part only proves its side of the boundary. A rule that depends on another part says `- relies on: core/CORE-04`, and the app's scenarios fake the other side by emitting the events that part guarantees. `proof lint <feature>` checks coverage across all parts and that every `relies on` exists. Use parts as soon as a feature touches two repos; one contract covering both can't be run by either repo's tests.
 
@@ -148,7 +148,7 @@ A table: scenario name, the devices in it, its level (logic, integration or end 
 ## 7. Check it
 
 ```sh
-proof lint <feature>                 # from the repo, or with $PROOF_CASES for a split feature
+proof lint <feature>                 # from the repo; add --with <other-repo> for a split feature
 proof run <feature>                  # the baseline: expect can't-run for unwritten scenarios
 ```
 

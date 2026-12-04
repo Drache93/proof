@@ -234,7 +234,7 @@ The server's instructions give the agent a workflow:
 
 An `inherit` set's rules (the default) join every part. An `answer` set's rules must each be answered by the part's own rule with the same ID, or waived under `## Waivers` with a reason.
 
-**Features across repos.** A feature that touches an app and its core library is split into **parts**, one per repo, under the same `proof/<feature>/` folder name. Each part proves only what its repo owns; `relies on: core/CORE-04` links across the boundary, and `proof lint <feature>` checks coverage of the acceptance criteria across every part. List both repos' `proof/` folders in `PROOF_CASES` and `proof run <feature>` writes one manifest. See [docs/spec.md](docs/spec.md#3b-where-contracts-live-and-features-with-parts).
+**Features across repos.** A feature that touches an app and its core library is split into **parts**, one per repo, under the same `proof/<feature>/` folder name. Each part proves only what its repo owns; `relies on: core/CORE-04` links across the boundary, and `proof lint <feature>` checks coverage of the acceptance criteria across every part. From one repo, name the other with `--with`: `proof run <feature> --with ../core-repo` checks every part and writes one manifest. See [docs/spec.md](docs/spec.md#3b-where-contracts-live-and-features-with-parts).
 
 ## Install and quick start
 
@@ -260,7 +260,7 @@ proof run my-feature --json                  # machine-readable, never coloured
 proof --help                                 # every command; proof <command> --help for its flags
 ```
 
-A case is a folder with `contract.md`, or just its name, found in `$PROOF_CASES` (colon-separated), `./proof` and `./cases`. Terminal output is coloured; `NO_COLOR` turns it off and `FORCE_COLOR=1` forces it on.
+A case is a folder with `contract.md`, or just its name, found in `./proof` and `./cases`, in every `--with` repo, and in `$PROOF_CASES` (colon-separated, for CI). `-C <dir>` runs any command as if started in `<dir>`, like `git -C`. Terminal output is coloured; `NO_COLOR` turns it off and `FORCE_COLOR=1` forces it on.
 
 Scenarios emit events with `proof/trace` (no dependencies, no I/O, works on Bare and Node):
 

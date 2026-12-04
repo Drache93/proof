@@ -169,3 +169,30 @@ test('style: colour follows NO_COLOR, FORCE_COLOR and the terminal', (t) => {
   t.is(style.fit('abcdef', 4), 'abc…')
   t.alike(style.wrap('one two three four five', 10, 2), ['one two', 'three fou…'])
 })
+
+test('-C works from another folder, and --with finds a feature split across repos', (t) => {
+  const contract = (name, rules) => `# Contract: ${name}@0\n\n## Events\n\n| Event | Data |\n|---|---|\n| \`a.x\` | |\n\n## Rules\n\n` + rules.join('\n')
+  const rule = (id, extra) => `### ${id}: r\n- proof: determinism\n${extra}- scenario: s\n\n\`\`\`check\nexpect a.x\n\`\`\`\n`
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-scope-'))
+  t.teardown(() => fs.rmSync(root, { recursive: true, force: true }))
+  const app = path.join(root, 'app')
+  const core = path.join(root, 'core')
+  fs.mkdirSync(path.join(app, 'proof', 'feat', 'app'), { recursive: true })
+  fs.mkdirSync(path.join(core, 'proof', 'feat', 'core'), { recursive: true })
+  fs.writeFileSync(path.join(app, 'proof', 'feat', 'requirements.md'), '- **AC1:** one\n- **AC2:** two')
+  fs.writeFileSync(path.join(app, 'proof', 'feat', 'app', 'contract.md'), contract('app', [rule('APP-01', '- covers: AC2\n- relies on: core/CORE-01\n')]))
+  fs.writeFileSync(path.join(core, 'proof', 'feat', 'core', 'contract.md'), contract('core', [rule('CORE-01', '- covers: AC1\n')]))
+
+  // from the app repo alone, core's part is missing
+  const alone = proof(['-C', app, 'lint', 'feat', '--json'])
+  t.is(alone.code, 1)
+  // --with names the other repo (its proof/ folder is found), -C may come after the command
+  const both = proof(['lint', 'feat', '-C', app, '--with', core, '--json'])
+  t.is(both.code, 0, both.stderr)
+  const out = JSON.parse(both.stdout)
+  t.alike(out.parts.map((p) => p.part), ['app', 'core'])
+
+  const missing = proof(['-C', path.join(root, 'nope'), 'lint', 'feat'])
+  t.is(missing.code, 2)
+  t.ok(/no such folder/.test(missing.stderr))
+})
