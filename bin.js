@@ -127,10 +127,7 @@ async function run({ args, flags }) {
   const opts = { rules: ruleIds(flags), seeds: int(flags.seeds, 'seeds'), mode: flags.mode, rebaseline: !!flags.rebaseline, lane: flags.lane || 'after', fresh: !!flags.fresh }
   const target = proof.runner.resolveTarget(args.case)
   const bugNames = list(flags.bug)
-  if (flags.at || bugNames.length || flags.bugs) {
-    if (flags.lane && flags.lane !== 'after') throw new Error('--lane: a variant (--at, --bug) runs the after lane')
-    return runVariants(target, flags, opts, bugNames)
-  }
+  if (flags.at || bugNames.length || flags.bugs) return runVariants(target, flags, opts, bugNames)
   const live = asJson ? progress({}) : progress(process.stderr)
   opts.onProgress = live.update
   if (target.kind === 'feature') {
@@ -198,16 +195,16 @@ function list(values) {
   return [...(values || [])].flatMap((v) => String(v).split(',')).map((v) => v.trim()).filter(Boolean)
 }
 
-const BUGSTYLE = { caught: ['✔', 'green'], missed: ['✘', 'red'], stale: ['?', 'yellow'], unavailable: ['⊘', 'dim'] }
-const VERDICTSTYLE = { held: ['✔', 'green'], new: ['✔', 'green'], flagged: ['!', 'yellow'], broken: ['✘', 'red'], regressed: ['✘', 'red'] }
+const BUGSTYLE = { caught: ['✔', 'green'], missed: ['✘', 'red'], stale: ['?', 'yellow'], unavailable: ['⊘', 'dim'], 'cant-run': ['⊘', 'dim'] }
+const VERDICTSTYLE = { held: ['✔', 'green'], new: ['✔', 'green'], flagged: ['!', 'yellow'], broken: ['✘', 'red'], regressed: ['✘', 'red'], 'cant-run': ['⊘', 'dim'] }
 
 // One line per bug: its verdict, then (dim) why
 function bugLine(b, width, evidence = true) {
   const [sym, color] = BUGSTYLE[b.status]
   const pad = 2 + 2 + width + 2
-  const text = b.status === 'caught' ? `caught by ${b.by.join(', ')}${b.met.length ? s.dim(` · ${b.met.join(', ')} met anyway`) : ''}` : b.status === 'missed' ? s.red(`missed: ${b.met.join(', ')} met with the bug put back`) : s[color](b.status) + s.dim(': ' + b.reason)
+  const text = b.status === 'caught' ? `caught by ${proof.variant.caughtBy(b)}${b.met.length ? s.dim(` · ${b.met.join(', ')} met anyway`) : ''}` : b.status === 'missed' ? s.red(`missed: ${b.met.join(', ')} met with the bug put back`) : s[color](b.status) + s.dim(': ' + b.reason)
   let t = `  ${s[color](sym)} ${s.bold(b.name)}${' '.repeat(Math.max(0, width - b.name.length))}  ${b.status === 'caught' || b.status === 'missed' ? text : ''}`
-  if (b.status !== 'caught' && b.status !== 'missed') t += s[color](b.status)
+  if (b.status !== 'caught' && b.status !== 'missed') t += s[color](b.status === 'cant-run' ? "can't run" : b.status)
   t += '\n'
   const why = b.status === 'caught' ? evidence && b.evidence : b.status === 'missed' ? null : b.reason
   if (why) for (const l of wrap(why, s.columns - pad, 2)) t += ' '.repeat(pad) + s.dim(l) + '\n'
@@ -233,8 +230,8 @@ async function runVariants(target, flags, opts, bugNames) {
     const live = asJson ? progress({}) : progress(process.stderr)
     const where = job.part.name ? s.teal(s.bold(job.part.name)) + ' ' : ''
     if (!asJson) {
-      const c = proof.runner.loadCase(job.part.dir)
-      process.stdout.write((results.length ? '\n' : '') + title('run', where + s.teal(c.contract.name), job.label, `${opts.mode || c.config.mode} order`, seedsOf(proof.runner.plan(c, opts).seeds), opts.rules && `only ${opts.rules.join(', ')}`))
+      const c = proof.runner.loadVariant(job.part.dir, null, opts.lane)
+      process.stdout.write((results.length ? '\n' : '') + title('run', where + s.teal(c.contract.name), job.label, opts.lane !== 'after' && `lane ${opts.lane}`, `${opts.mode || c.config.mode} order`, seedsOf(proof.runner.plan(c, opts).seeds), opts.rules && `only ${opts.rules.join(', ')}`))
     }
     let ran
     try {
@@ -243,7 +240,7 @@ async function runVariants(target, flags, opts, bugNames) {
       live.stop()
     }
     const r = ran.runs[0] && ran.runs[0].result
-    const v = job.entry ? proof.variant.verdict(job.entry.bug, ran) : null
+    const v = job.entry ? proof.variant.verdict(job.entry.bug, ran, (id, label) => (label && label !== job.part.name ? `${label}/${id}` : id)) : null
     if (ran.status !== 'ran' || r.manifest.rules.some((x) => x.status === 'fail')) failed = true
     results.push({ name: ran.name, part: job.part.name, status: ran.status, reason: ran.reason || null, at: flags.at || null, bug: job.entry ? job.entry.bug.name : null, verdict: v, manifest: r ? r.manifest : null, traces: r ? r.traces : null, files: r ? r.files : null })
     if (asJson) continue
@@ -287,16 +284,17 @@ async function prove({ args, flags }) {
     }
     if (v.before) {
       t += '\n' + s.teal(s.bold('before')) + '  ' + s.dim(`the code at ${v.before.ref}, the contract as it is now`) + '\n\n'
-      const idw = Math.max(0, ...v.before.rules.map((x) => x.id.length))
+      const name = (x) => x.id + (x.lane ? ` on ${x.lane}` : '')
+      const idw = Math.max(0, ...v.before.rules.map((x) => name(x).length))
       const pad = 2 + 2 + idw + 2
       for (const x of v.before.rules) {
         const [sym, color] = VERDICTSTYLE[x.verdict]
-        t += `  ${s[color](sym)} ${s.bold(x.id)}${' '.repeat(idw - x.id.length)}  ${s[color === 'green' ? 'bold' : color](proof.variant.VERDICT[x.verdict][1])}\n`
+        t += `  ${s[color](sym)} ${s.bold(name(x))}${' '.repeat(idw - name(x).length)}  ${s[color === 'green' ? 'bold' : color](proof.variant.verdictText(x))}\n`
         if (x.guard) t += ' '.repeat(pad) + s.dim(fit('guard: ' + x.guard, s.columns - pad)) + '\n'
         if (x.evidence && x.verdict !== 'held') for (const l of wrap(`${proof.manifest.LABEL[x.before]} before: ${x.evidence}`, s.columns - pad, 2)) t += ' '.repeat(pad) + s.dim(l) + '\n'
       }
     }
-    t += '\n' + s.teal(s.bold('bugs')) + '  ' + s.dim('each put back into the code as it is') + '\n\n'
+    t += '\n' + s.teal(s.bold('bugs')) + '  ' + s.dim("each put back into the code as it is, on its catching rules' lanes") + '\n\n'
     if (!v.bugs.length) t += '  ' + s.dim('none listed under ## Bugs') + '\n'
     const bw = Math.max(0, ...v.bugs.map((b) => b.name.length))
     for (const b of v.bugs) t += bugLine(b, bw)
@@ -468,11 +466,10 @@ async function replay({ args, flags }) {
   const seed = int(args.seed, 'seed')
   let r
   if (flags.at && flags.bug) throw new Error('--at and --bug are different variants: give one or the other')
-  if ((flags.at || flags.bug) && flags.lane && flags.lane !== 'after') throw new Error('--lane: a variant (--at, --bug) runs the after lane')
   if (flags.at || flags.bug) {
     const dir = proof.runner.resolveCase(args.case)
     const spec = flags.at ? { at: flags.at } : { bug: proof.variant.findBugs(proof.variant.partsOf({ kind: 'case', dir }), [flags.bug], false)[0].bug }
-    r = await proof.variant.replayVariant(dir, spec, args.scenario, seed, { times })
+    r = await proof.variant.replayVariant(dir, spec, args.scenario, seed, { times, lane: flags.lane || null })
   } else r = await proof.runner.replay(args.case, args.scenario, seed, { times, lane: flags.lane || null })
   out(r, flags.json, (v) => {
     const crashes = v.runs.filter((x) => x.crashed).length
@@ -552,7 +549,7 @@ const commands = [
     flag('--at <ref>', "Run the code as of <ref> (a commit, branch or tag) with the current contract and scenarios"),
     flag('--bug <name>', 'Put a bug from the ## Bugs table back into the code and run with it; repeatable').multiple(),
     flag('--bugs', 'Run once with each bug in the ## Bugs table put back'),
-    flag('--lane <name>', 'Run the rules on this lane (default after): a lane from proof.json'),
+    flag('--lane <name>', 'Run the rules on this lane (default after): a lane from proof.json; with --at or --bug, against that variant'),
     flag('--fresh', 'Random seeds instead of 1..n; a failing one is pinned in pinned-seeds.json'),
     json(),
     run
@@ -561,11 +558,11 @@ const commands = [
     'prove',
     summary('Prove the rules have teeth: after, before and every known bug'),
     description(
-      'Runs the contract against the code as it is (every rule must be met), against the code\nat --base with the current contract (the new rules must not be met, guards must be), and\nwith each bug in the ## Bugs table put back (the rules that claim to catch it must not be\nmet). Each variant runs in a scratch git worktree; the working tree is never touched.\nWrites one manifest with every section. Exits 1 when a rule isn\'t met, a guard isn\'t met\nbefore, or a bug is missed; with --strict, also when a rule is met before the change too\nor a bug is stale or unavailable.'
+      'Runs the contract against the code as it is (every rule must be met), against the code\nat --base with the current contract (the new rules must not be met, guards must be), and\nwith each bug in the ## Bugs table put back (the rules that claim to catch it must not be\nmet). Before and bugs run each rule on its own lanes: a mixed lane gets its builds as\nconfigured, with the other code as HEAD. Each variant runs in a scratch git worktree; the\nworking tree is never touched. Writes one manifest with every section. Exits 1 when a rule\nisn\'t met, a guard isn\'t met before, or a bug is missed; with --strict, also when a rule\nis met before the change too or a bug is stale, unavailable or can\'t run.'
     ),
     arg('<case>', 'Case name or folder, a part (feature/part), or a feature'),
     flag('--base <ref>', 'The code before the change, e.g. origin/main'),
-    flag('--strict', 'Fail on warnings too: rules met before the change, stale or unavailable bugs'),
+    flag('--strict', "Fail on warnings too: rules met before the change, stale, unavailable or can't-run bugs"),
     flag('--seeds <n>', 'Seeds per scenario, overriding each rule'),
     mode(),
     json(),

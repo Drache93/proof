@@ -209,7 +209,7 @@ A rule that passes might have passed before the change too, or pass whatever the
 ```
 
 - **Bug**: a name (letters, digits, `.`, `_`, `-`), unique in the contract.
-- **Caught by**: rule IDs of the part, or `part/ID` for a rule of another part of the same feature. The bug is caught when at least one of them is not met with it put back (failing, crashing or unable to run); rules that stay met anyway are noted. A part named this way must run in the same repo, since it runs in the same scratch checkout.
+- **Caught by**: rule IDs of the part, or `part/ID` for a rule of another part of the same feature. The bug is put back and each of these rules runs on each of its lanes (see [Lanes](#lanes-in-variants) below). The bug is caught when at least one of them is not met on at least one lane with it put back (failing, crashing, or a check that can't be judged); rules that stay met anyway are noted. A part named this way must run in the same repo, since it runs in the same scratch checkout.
 - **From**, where the patch comes from. **Git history is the store**, so main stays small:
 
 | From | Is | Stored |
@@ -221,7 +221,7 @@ A rule that passes might have passed before the change too, or pass whatever the
 
 A `ref` or file patch's paths are relative to the part's `cwd` (normally the repo root), so they apply wherever the repo is checked out. A `fix` is applied from the repo root.
 
-**Results of a bug:** ✅ caught, ❌ missed, ⚠️ **stale** (the patch no longer applies to the code, or the fix's reverse changes nothing outside the contract; neither caught nor missed: refresh it with `proof bug save`), ⛔ **unavailable** (the commit isn't in this clone, or the `proof-bugs` branch or its file isn't here: nothing is fetched, so `git fetch origin proof-bugs:proof-bugs`).
+**Results of a bug:** ✅ caught, ❌ missed, ⚠️ **stale** (the patch no longer applies to the code, or the fix's reverse changes nothing outside the contract; neither caught nor missed: refresh it with `proof bug save`), ⛔ **unavailable** (the commit isn't in this clone, or the `proof-bugs` branch or its file isn't here: nothing is fetched, so `git fetch origin proof-bugs:proof-bugs`), ⛔ **can't run** (no catching rule caught it, and a lane one of them is on couldn't run here: its build can't be made, no sandbox, a service never got ready, or its scenario exited 77; the reason is the rule's. Neither caught nor missed). Stale, unavailable and can't run are warnings, and fail `proof prove --strict`.
 
 **Squash merges.** A fix commit on a PR branch disappears when the PR is squash-merged. Name the commit on the main line: `proof bug add` warns when the sha isn't reachable from `--base` (or `origin/HEAD`), and lint warns for a sha that isn't, or that this clone doesn't have.
 
@@ -242,7 +242,14 @@ A `ref` or file patch's paths are relative to the part's `cwd` (normally the rep
 6. The manifest and traces go under the original part's `.proof/variants/<name>/` (`bug-<name>`, `at-<ref>`), never compared with the baseline and never becoming it. Replays go under `.proof/variants/<name>/replays/`.
 7. The worktree is always removed (`git worktree remove --force`, then `git worktree prune`), also on Ctrl-C.
 
-**Lanes.** before and bugs run the rules on the after lane (see [Lanes](#lanes)); a rule only on another lane isn't in a variant, and `proof prove` judges the after lane. `proof ci` runs the other lanes as stages of their own.
+<a id="lanes-in-variants"></a>**Lanes.** Mixed versions are first class: a variant runs each rule on its own lanes (see [Lanes](#lanes)), not just the after lane.
+
+- **bug**: the bug is laid over the code in the scratch checkout as above, then each lane a catching rule is on runs there, with only those rules. A config lane runs as it would on a normal run (its builds, services, sandbox, mounts, env, seeds and scenarios), except that **HEAD is the bugged checkout**: `PROOF_BUILD_HEAD`, the lane's `head` builds, and the part's `cwd` and scenarios point into it. Every other build (`OLD` = `latest-tag:v*`, `HEAD~1`, `merge-base:…`) is resolved and made from the repo itself, exactly as configured, so the old version meets the bugged one. A rule on several lanes catches the bug if any of its lanes does. A lane that can't run makes the bug can't run, with the reason, not missed.
+- **before**: the same, with the base's checkout as HEAD. Each rule is judged at the base on each of its lanes: a guard on a `mixed` lane must hold between the configured old build and the base, and a new mixed rule must not. The verdicts are the after lane's, with one more: ⛔ **can't run before the change** (its lane or scenario can't run at the base: exit 77, a build missing), a warning. `proof prove` doesn't run config lanes on the code as it is (`proof run --lane`, or ci's lane stages do), so a config lane's rule is judged on the base alone: not met is new, met is held (a guard) or flagged. `proof ci`'s before stage judges the config lanes its profile runs; `proof prove --base` judges them all.
+- **Services** start from their own folder as configured (they're the lane's environment, not the code under test); mounts and sandboxes are the lane's. A variant's lane output goes under `.proof/variants/<name>/lanes/<lane>/`.
+- `proof run --bug <name> --lane <lane>` (and `--at`, and `proof replay --bug/--at --lane`) runs one lane against a variant. `proof run --bug` without `--lane` runs the after lane: a bug whose catching rules are all on other lanes comes back can't run there, pointing at `--lane` or `proof prove`.
+
+The example's `renamed-ids` bug is the smallest form: it changes the message id format, which the after lane's rules can't see (one version agrees with itself), and only `LINK-04` on the `mixed` lane, where the last build's link meets the bugged one, catches it.
 
 **What "before" needs.** The scenarios run against the old code, so a guard's scenarios must work without the feature: a scenario that calls an API the change adds crashes before the change, and its guard reports not met. Give guards scenarios (or steps) that only use what existed, and keep the change's new rules on scenarios of their own where they need new API. A new rule that crashes or can't run before the change counts as not met, which is what's expected of it.
 
@@ -272,7 +279,7 @@ Each build is a scratch checkout made the way variants are (a detached `git work
 
 ### Lanes
 
-How scenarios run. Every part has three built-in lanes: **after** (the default: the code as it is, today's `proof run`), and **before** and **bugs**, which run the after lane's rules against other code with [prove's semantics](#3c-bugs-and-variants). A rule names its lanes with `- lane:`; before and bugs can't be named (they judge the after rules). Config lanes:
+How scenarios run. Every part has three built-in lanes: **after** (the default: the code as it is, today's `proof run`), and **before** and **bugs**, which run every rule on its own lanes against other code with [prove's semantics](#3c-bugs-and-variants) (a config lane's builds as configured, HEAD the other code). A rule names its lanes with `- lane:`; before and bugs can't be named (they aren't how scenarios run, but which code runs). Config lanes:
 
 ```jsonc
 "lanes": {
@@ -297,7 +304,7 @@ How scenarios run. Every part has three built-in lanes: **after** (the default: 
 
 Scenarios on a config lane also get `PROOF_LANE`. A lane's traces, manifest and baseline go under `.proof/lanes/<lane>/`, apart from the after lane's. `proof run <case> --lane <name>` runs one lane: only the rules on it, judged only on its traces. A failure on a lane names its scenario `<scenario>@<lane>` (`compat@mixed seed 3`), and `proof replay <case> compat@mixed 3` (or `--lane mixed`) replays it there.
 
-**Lint:** a rule naming a lane that isn't defined, or naming `before` or `bugs`, is an error; so is a rule whose scenario its lane doesn't run, and a rule with `shots:` none of whose lanes takes screenshots. A config error (a lane naming a build or service that isn't defined, a bad field) is an error too. A bug whose catching rule isn't on the after lane is a warning, since bugs run the after lane only.
+**Lint:** a rule naming a lane that isn't defined, or naming `before` or `bugs`, is an error; so is a rule whose scenario its lane doesn't run, and a rule with `shots:` none of whose lanes takes screenshots. A config error (a lane naming a build or service that isn't defined, a bad field) is an error too. A bug's catching rule on a config lane is fine: the bug runs on that lane. One on a lane that isn't defined is the rule's error above.
 
 **Mixed versions.** A repo with replicated state (a log, a database other devices read) needs rules about versions meeting: a new writer and an old reader, an upgrade mid-run. A `mixed` lane with `"builds": { "OLD": "release" }` gives a scenario both versions at once; it runs the old one through `PROOF_BUILD_OLD` and the new one as usual, on the same seed, and the rule checks what they agree on. The example's `LINK-04` is the smallest form of it.
 
@@ -361,8 +368,8 @@ lint → after → before → bugs → the profile's other lanes, in its order �
 |---|---|
 | lint | a contract has a lint error (lanes included) |
 | after | a rule on the after lane isn't met (can't run counts, as in prove, except a scenario that exits 77), or a rule regressed from the baseline |
-| before | a guard isn't met before the change, or a rule was met before and isn't now; a rule met before too is a warning |
-| bugs | a bug is missed; stale and unavailable bugs are warnings |
+| before | a guard isn't met before the change, or a rule was met before and isn't now; a rule met before too, or one whose lane can't run at the base, is a warning. Rules on the after lane and on the profile's other lanes are judged, each on its lane |
+| bugs | a bug is missed; stale, unavailable and can't-run bugs are warnings. Each bug runs on every lane its catching rules are on, whether or not the profile runs that lane as a stage |
 | a lane | a rule on it isn't met. A lane that can't run here (no build, no sandbox, exit 77) is a warning, not a failure |
 
 Outputs: `.proof/ci/report.md` (one report: a stage table per target, the problems and warnings, then per target each lane's rule table, before and bugs sections, builds, fresh seeds and screenshots), `.proof/ci/report.json`, and when `GITHUB_STEP_SUMMARY` is set, report.md appended to it. Each lane's own manifest is written as usual. **Exit codes:** 0 green; 1 a rule not met, a regression, a missed bug or a broken guard; 2 a usage or config error (an unknown profile or lane, a base that isn't there, a bad `proof.json`).

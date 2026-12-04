@@ -86,6 +86,6 @@ test('mcp: run a bug variant, add a bug, prove', async (t) => {
 
   const prove = await s.tool('proof_prove', { case: 'linking', cwd: repo.root, base: 'HEAD~1', seeds: 5 })
   t.is(prove.ok, true, JSON.stringify(prove.failures))
-  t.alike(prove.bugs.map((b) => [b.name, b.status]), [['lag', 'caught'], ['no-error-listener', 'caught'], ['late-save', 'caught']])
+  t.alike(prove.bugs.map((b) => [b.name, b.status]), [['lag', 'caught'], ['no-error-listener', 'caught'], ['renamed-ids', 'caught'], ['late-save', 'caught']])
   t.ok(/### Bugs it catches/.test(prove.markdown))
 })

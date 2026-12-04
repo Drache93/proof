@@ -5,7 +5,7 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const { spawnSync } = require('child_process')
-const { runner, loadContract, lintContract, lanes, config } = require('../index')
+const { runner, loadContract, lintContract, lanes, config, variant } = require('../index')
 const builds = require('../lib/builds')
 const sandbox = require('../lib/sandbox')
 const services = require('../lib/services')
@@ -151,6 +151,12 @@ test('lint: unknown lanes, before and bugs as a lane, a scenario the lane doesn\
   t.ok(errors.some((e) => /^L-04: lane before isn't a lane a rule names/.test(e)))
   t.ok(errors.some((e) => /^L-02: scenario other isn't run by lane mixed \(its scenarios: pro\*\)/.test(e)))
   t.ok(errors.some((e) => /^L-05: names shots \(x\), but none of its lanes takes screenshots/.test(e)))
+  // a bug caught by a rule on a config lane is fine (it runs there); one on a lane that isn't defined is the rule's error
+  const bugs = '\n## Bugs\n\n| Bug | From | Caught by |\n|---|---|---|\n| mixed-only | fix 0123456789ab | L-02 |\n| nowhere | fix 0123456789ab | L-03 |\n'
+  fs.writeFileSync(path.join(dir, 'contract.md'), CONTRACT.replace('- lane: notag', '- lane: nowhere') + bugs)
+  const l = lintContract(loadContract(path.join(dir, 'contract.md')))
+  t.absent(l.warnings.some((w) => /mixed-only/.test(w) && /lane/.test(w)), 'no warning that bugs run the after lane only')
+  t.ok(l.errors.some((e) => /^L-03: lane nowhere isn't defined/.test(e)))
   // a config error is a lint error
   fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify({ lanes: { x: { builds: { OLD: 'missing' } } } }))
   t.ok(lintContract(loadContract(path.join(dir, 'contract.md'))).errors.some((e) => /lane "x": build OLD is "missing", which isn't under "builds"/.test(e)))
@@ -176,10 +182,40 @@ test('config: lanes are checked, merged outermost first, and a lane picks its sc
   }
 })
 
+test('a variant on a config lane: HEAD is the scratch checkout, every other build is the repo\'s own', async (t) => {
+  const { root, dir, git } = lanesRepo(t)
+  // a build one commit back from the repo's HEAD, and a lane that gets it
+  const cfg = path.join(dir, 'proof.json')
+  const c = JSON.parse(fs.readFileSync(cfg, 'utf8'))
+  c.builds.prev = { ref: 'HEAD~1' }
+  c.lanes.mixed.builds = { OLD: 'old', PREV: 'prev' }
+  fs.writeFileSync(cfg, JSON.stringify(c, null, 2))
+  fs.writeFileSync(path.join(root, 'marker.txt'), 'five\n')
+  git('commit', '-q', '-am', 'five')
+  const fix = git('rev-parse', 'HEAD').trim()
+  const before = state(root)
+  const probes = (ran) => {
+    const traces = ran.runs[0].result.traces
+    const file = path.join(traces, 'probe', '1.ndjson')
+    return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((e) => e.type === 'probe').data
+  }
+  // a bug: the reverse of "five", so HEAD's marker says four again
+  const bug = { name: 'back', from: 'fix ' + fix, caughtBy: ['L-02'], source: { kind: 'fix', sha: fix } }
+  const b = await variant.runVariant([{ dir, rules: ['L-02'], lane: 'mixed' }], { bug }, { seeds: 1 })
+  t.is(b.status, 'ran', b.reason)
+  t.is(b.runs[0].lane, 'mixed')
+  t.alike(probes(b), { lane: 'mixed', head: 'four', old: 'one', prev: 'four', built: true }, 'HEAD is the bugged checkout; the builds are as configured')
+  t.ok(b.runs[0].result.files.md.startsWith(path.join(dir, '.proof', 'variants', 'bug-back', 'lanes', 'mixed') + path.sep))
+  // before: HEAD is the base's checkout, and HEAD~1 is still the repo's HEAD~1 (four), not the base's (three)
+  const a = await variant.runVariant([{ dir, rules: ['L-02'], lane: 'mixed' }], { at: 'HEAD~2' }, { seeds: 1 })
+  t.alike(probes(a), { lane: 'mixed', head: 'three', old: 'one', prev: 'four', built: true })
+  t.alike(state(root), before, 'the working tree as it was')
+})
+
 test('--rule picks a rule on another lane: an error naming its lane', async (t) => {
   const { dir } = lanesRepo(t)
   await t.exception(runner.run(dir, { rules: ['L-02'] }), /L-02 isn't on lane after \(its lanes: mixed\)/)
-  t.is(lanes.rulesOn(loadContract(path.join(dir, 'contract.md')).rules, 'bugs').map((r) => r.id).join(), 'L-01', 'before and bugs judge the after lane\'s rules')
+  t.alike(lanes.named(loadContract(path.join(dir, 'contract.md')).rules), ['after', 'mixed', 'notag', 'skip', 'svc', 'box', 'boxnone'], 'before and bugs run each rule on its own lanes')
 })
 
 test('fresh seeds: a failing one is pinned, and every later run runs it', async (t) => {

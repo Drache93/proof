@@ -203,6 +203,7 @@ Every variant runs in a scratch `git worktree` under the OS temp folder: the cur
 > | --- | --- | --- | --- |
 > | LINK-01 A dropped connection is handled, closed once, and then left alone | ✅ met | ✅ met | ✅ guard: met before and after |
 > | LINK-02 Every message is applied exactly once, even across a restart | ❌ not met | ✅ met | ✅ new: not met before the change |
+> | LINK-04 (mixed) The last version and this one apply the same messages | ✅ met | on lane mixed | ✅ guard: met before the change |
 >
 > ### Bugs it catches
 >
@@ -210,8 +211,11 @@ Every variant runs in a scratch `git worktree` under the OS temp folder: the cur
 > | --- | --- | --- |
 > | lag | bugs/lag.patch | ✅ caught by LINK-02 |
 > | no-error-listener | bugs/no-error-listener.patch | ✅ caught by LINK-01 |
+> | renamed-ids | bugs/renamed-ids.patch | ✅ caught by LINK-04 on mixed |
 
-It exits 1 when a rule isn't met after, a guard isn't met before, or a bug is missed; with `--strict`, also for a rule met before the change and for a stale or unavailable bug. `proof run <case> --bug <name>` (or `--bugs`, or `--at <ref>`) runs one variant on its own, and `proof replay … --bug <name>` replays a seed in it.
+Each rule is judged on its own lanes, in before and bugs alike: `renamed-ids` changes the message id format, which no rule on the code as it is can see, so it's put back and run on the `mixed` lane, where the last release's link (`PROOF_BUILD_OLD`, as configured) meets the bugged one (`PROOF_BUILD_HEAD`), and `LINK-04` catches it. A lane that can't run here (no old build, exit 77) makes the bug *can't run*, with the reason, never missed.
+
+It exits 1 when a rule isn't met after, a guard isn't met before, or a bug is missed; with `--strict`, also for a rule met before the change and for a stale, unavailable or can't-run bug. `proof run <case> --bug <name>` (or `--bugs`, or `--at <ref>`) runs one variant on its own, and `proof replay … --bug <name>` replays a seed in it.
 
 ## CI: one command
 

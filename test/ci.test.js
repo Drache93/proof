@@ -4,7 +4,7 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const { spawn, spawnSync } = require('child_process')
-const { runner, ci } = require('../index')
+const { runner, ci, variant } = require('../index')
 const sandbox = require('../lib/sandbox')
 const { linkingRepo, state } = require('./helpers/repo')
 const { lanesRepo } = require('./helpers/lanes')
@@ -35,14 +35,15 @@ test('ci: the example\'s pr profile, every stage in order, one report, appended 
   t.is(r.code, 0, r.stdout + r.stderr)
   t.ok(/^proof ci {2}pr · 1 target · lint → after → before \(HEAD~1\) → bugs → mixed · ≥10 seeds$/m.test(r.stdout), r.stdout)
   t.alike(stageLines(r.stdout), ['lint', 'after', 'before', 'bugs', 'mixed'])
-  t.ok(/^ {2}before {2}✔ linking {2}1 new rule not met at HEAD~1 · 1 guard held$/m.test(r.stdout))
-  t.ok(/^ {2}bugs {4}✔ linking {2}2 of 2 bugs caught$/m.test(r.stdout))
+  t.ok(/^ {2}before {2}✔ linking {2}1 new rule not met at HEAD~1 · 2 guards held$/m.test(r.stdout))
+  t.ok(/^ {2}bugs {4}✔ linking {2}3 of 3 bugs caught$/m.test(r.stdout))
   t.ok(/^ {2}mixed {3}✔ linking {2}1 ✔ met {2}\(10 scenario runs\)$/m.test(r.stdout))
   t.ok(/^✔ green: 5 stages, 1 target, nothing failed$/m.test(r.stdout))
   const md = fs.readFileSync(path.join(repo.root, '.proof', 'ci', 'report.md'), 'utf8')
   t.ok(/^## proof ci · pr$/m.test(md))
   t.ok(/^✅ \*\*Green\*\*: lint, after, before, bugs, mixed/m.test(md))
-  t.ok(/^\| before \(HEAD~1\) \| linking \| ✅ 1 new rule not met at HEAD~1 · 1 guard held \|$/m.test(md))
+  t.ok(/^\| before \(HEAD~1\) \| linking \| ✅ 1 new rule not met at HEAD~1 · 2 guards held \|$/m.test(md))
+  t.ok(/^\| renamed-ids \| bugs\/renamed-ids\.patch \| ✅ caught by LINK-04 on mixed \(not met: \d+ failing: compat@mixed seed \d+: /m.test(md), 'a bug only a mixed-version run shows, caught on the mixed lane')
   t.ok(/^#### Before the change \(HEAD~1\)$/m.test(md))
   t.ok(/^#### Bugs it catches$/m.test(md))
   t.ok(/^#### mixed$/m.test(md))
@@ -53,6 +54,59 @@ test('ci: the example\'s pr profile, every stage in order, one report, appended 
   t.alike(json.stages.map((s) => [s.name, s.status]), [['lint', 'passed'], ['after', 'passed'], ['before', 'passed'], ['bugs', 'passed'], ['mixed', 'passed']])
   t.is(fs.readFileSync(summary, 'utf8'), 'earlier step\n' + md + '\n', 'the report is appended to $GITHUB_STEP_SUMMARY')
   t.alike(state(repo.root).status.split('\n').filter((l) => !l.includes('summary.md')), before.status.split('\n'), 'nothing but the outputs written')
+})
+
+test('ci: a bug caught only on the mixed lane: put back, run there with the old build as OLD and the bugged code as HEAD', async (t) => {
+  const repo = linkingRepo(t)
+  const before = state(repo.root)
+  // LINK-04 only on the mixed lane; renamed-ids is caught by it alone
+  const r = await ci.ci({ targets: [repo.dir], profile: 'pr' })
+  t.is(r.ok, true, r.problems.join('\n'))
+  const bugs = r.stages.find((s) => s.name === 'bugs').targets[0].bugs
+  const b = bugs.find((x) => x.name === 'renamed-ids')
+  t.is(b.status, 'caught')
+  t.alike(b.lanes, ['mixed'])
+  t.alike(b.by, ['LINK-04'])
+  t.alike(b.on, { 'LINK-04': ['mixed'] })
+  t.ok(/^LINK-04 on mixed not met: \d+ failing: compat@mixed seed \d+: .*0 matching, expected == 1/.test(b.evidence), b.evidence)
+  // before judged LINK-04 at the base on its lane too: a guard, held
+  const rows = r.stages.find((s) => s.name === 'before').targets[0].before.rules
+  const row = rows.find((x) => x.id === 'LINK-04')
+  t.alike([row.lane, row.before, row.after, row.verdict], ['mixed', 'pass', null, 'held'])
+  t.alike(state(repo.root), before, 'working tree, index, HEAD and worktrees as they were')
+})
+
+test('ci and prove: a bug whose lane can\'t run here is can\'t run, with the reason, not missed', async (t) => {
+  const repo = linkingRepo(t)
+  // the mixed lane's old build names a ref this clone doesn't have
+  const cfg = path.join(repo.dir, 'proof.json')
+  const c = JSON.parse(fs.readFileSync(cfg, 'utf8'))
+  c.builds.previous.ref = 'v9.9.9'
+  fs.writeFileSync(cfg, JSON.stringify(c))
+  const r = proof(repo.root, ['ci', 'linking'])
+  t.is(r.code, 0, r.stdout + r.stderr)
+  t.ok(/^ {2}bugs {4}✔ linking {2}2 of 3 bugs caught · 1 can't run$/m.test(r.stdout), r.stdout)
+  t.ok(/! bug renamed-ids can't run: LINK-04 can't run on mixed: lane mixed: build previous \(v9\.9\.9\): no commit "v9\.9\.9" here/.test(r.stdout))
+  t.ok(/! LINK-04 on mixed can't run before the change \(HEAD~1\): lane mixed: build previous/.test(r.stdout))
+  const json = JSON.parse(fs.readFileSync(path.join(repo.root, '.proof', 'ci', 'report.json'), 'utf8'))
+  const b = json.stages.find((s) => s.name === 'bugs').targets[0].bugs.find((x) => x.name === 'renamed-ids')
+  t.is(b.status, 'cant-run')
+  const md = fs.readFileSync(path.join(repo.root, '.proof', 'ci', 'report.md'), 'utf8')
+  t.ok(/^\| renamed-ids \| bugs\/renamed-ids\.patch \| ⛔ can't run: LINK-04 can't run on mixed: lane mixed: build previous/m.test(md))
+  // prove: a warning, and a failure only with --strict
+  const p = proof(repo.root, ['prove', 'linking', '--seeds', '3'])
+  t.is(p.code, 0, p.stdout + p.stderr)
+  t.ok(/^ {2}⊘ renamed-ids +can't run$/m.test(p.stdout), p.stdout)
+  t.ok(/^! bug renamed-ids can't run: LINK-04 can't run on mixed: lane mixed: build previous/m.test(p.stdout))
+  t.is(proof(repo.root, ['prove', 'linking', '--seeds', '3', '--strict']).code, 1)
+  // a scenario that exits 77 on the lane is can't run too: here the old build has no link.js
+  c.builds.previous = { ref: 'HEAD~1', run: 'rm linking/link.js' }
+  fs.writeFileSync(cfg, JSON.stringify(c))
+  const v = await variant.prove({ kind: 'case', dir: repo.dir }, { seeds: 2 })
+  const b77 = v.bugs.find((x) => x.name === 'renamed-ids')
+  t.is(b77.status, 'cant-run')
+  t.ok(/^LINK-04 can't run on mixed: can't run here \(exit 77\): the old build has no linking\/link\.js$/.test(b77.reason), b77.reason)
+  t.is(v.ok, true)
 })
 
 test('ci: stops at the first stage that fails, exits 1', async (t) => {

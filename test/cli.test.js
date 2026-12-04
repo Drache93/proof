@@ -137,7 +137,7 @@ test('lint styles kinds, warnings and errors', (t) => {
   const bad = proof(['lint', dir])
   t.is(bad.code, 1)
   t.ok(/^✘ LINK-05: no proof kind$/m.test(bad.stdout))
-  t.ok(/^✘ 2 errors · 7 warnings$/m.test(bad.stdout))
+  t.ok(/^✘ 2 errors · 8 warnings$/m.test(bad.stdout))
 })
 
 test('check takes many traces, with flags after them', (t) => {

@@ -1,6 +1,6 @@
 # Contract: toy-linking@0
 
-A toy phone-to-mac link ([link.js](link.js)), with the shape of two bugs a real linking review found. It's here to show the checker catching them: `proof run linking --bug lag` puts one back, and `proof prove linking` checks that every bug under [Bugs](#bugs) is caught.
+A toy phone-to-mac link ([link.js](link.js)), with the shape of two bugs a real linking review found, and one that only shows when two versions meet. It's here to show the checker catching them: `proof run linking --bug lag` puts one back, and `proof prove linking` checks that every bug under [Bugs](#bugs) is caught.
 
 ## Events
 
@@ -46,6 +46,7 @@ forall msg.sent {id: $id}:
 
 ### LINK-04: The last version and this one apply the same messages
 - proof: determinism
+- guard: the last two versions agreed before this change too, and still must
 - lane: mixed
 - scenario: compat
 - seeds: 5
@@ -57,9 +58,10 @@ forall msg.applied {id: $id} on old-mac:
 
 ## Bugs
 
-The bugs these rules exist to catch. Here they are small patch files, because this example lives inside proof's own repo. In a real repo, name the commit that fixed the bug (`fix <sha>`), or save the patch to the `proof-bugs` branch with `proof bug save` (`ref <name>`), so main never carries them.
+The bugs these rules exist to catch. Each runs on the lanes of the rules that catch it: renamed-ids is caught on the mixed lane only, where the last build (`OLD`) meets the code with the bug put back. Here they are small patch files, because this example lives inside proof's own repo. In a real repo, name the commit that fixed the bug (`fix <sha>`), or save the patch to the `proof-bugs` branch with `proof bug save` (`ref <name>`), so main never carries them.
 
 | Bug | From | Caught by |
 |---|---|---|
 | lag | bugs/lag.patch | LINK-02 |
 | no-error-listener | bugs/no-error-listener.patch | LINK-01 |
+| renamed-ids | bugs/renamed-ids.patch | LINK-04 |

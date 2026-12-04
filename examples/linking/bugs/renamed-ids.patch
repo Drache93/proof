@@ -1,0 +1,13 @@
+diff --git a/link.js b/link.js
+--- a/link.js
++++ b/link.js
+@@ -39,7 +39,8 @@ module.exports = function link(trace) {
+       return applied.size
+     },
+     send() {
+-      const id = 'm' + sent.length
++      // A new id format: consistent on its own, but an old peer's ids no longer match
++      const id = 'msg-' + sent.length
+       const ref = phone.emit('msg.sent', { id, conn })
+       sent.push(id)
+       inflight.push({ id, ref })
