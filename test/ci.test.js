@@ -227,6 +227,37 @@ test('ci: a fresh profile pins a failing seed, and the next run of any profile r
   t.is(again.code, 1, 'the pinned seeds run, and fail, on every profile after')
 })
 
+test('ci: a profile\'s maxSeeds caps every rule\'s seeds, and the header says so; a ceiling below the floor is refused', (t) => {
+  const repo = linkingRepo(t)
+  const file = path.join(repo.dir, 'proof.json')
+  const cfg = JSON.parse(fs.readFileSync(file, 'utf8'))
+  cfg.ci.pr.maxSeeds = 2
+  fs.writeFileSync(file, JSON.stringify(cfg))
+  let r = proof(repo.root, ['ci', 'linking'])
+  t.is(r.code, 2, 'maxSeeds 2 is below seeds 10')
+  t.ok(/"maxSeeds" is below "seeds"/.test(r.stderr), r.stderr)
+  delete cfg.ci.pr.seeds
+  fs.writeFileSync(file, JSON.stringify(cfg))
+  repo.git('commit', '-q', '-am', 'A seed ceiling')
+  r = proof(repo.root, ['ci', 'linking'])
+  t.is(r.code, 0, r.stdout + r.stderr)
+  t.ok(/^proof ci {2}pr · 1 target · .* · ≤2 seeds$/m.test(r.stdout), r.stdout.split('\n')[0])
+  t.ok(/^ {2}after +✔ linking +3 ✔ met {2}\(2 scenario runs\)$/m.test(r.stdout), 'one scenario, 2 seeds, not 30')
+  t.ok(/^ {2}mixed +✔ linking +1 ✔ met {2}\(2 scenario runs\)$/m.test(r.stdout), 'a lane\'s seeds are capped too')
+  t.is(JSON.parse(fs.readFileSync(path.join(repo.root, '.proof', 'ci', 'report.json'), 'utf8')).maxSeeds, 2)
+})
+
+test('ci: a rule on every scenario runs the after lane without the scenarios a build lane owns', (t) => {
+  const repo = linkingRepo(t)
+  const file = path.join(repo.dir, 'contract.md')
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('## Bugs', '### LINK-09: Something is sent\n\n- proof: determinism\n- scenario: every scenario\n\n```check\nexpect msg.sent\n```\n\n## Bugs'))
+  repo.git('commit', '-q', '-am', 'A rule on every scenario')
+  const r = proof(repo.root, ['run', 'linking', '--seeds', '1'])
+  t.is(r.code, 0, r.stdout + r.stderr)
+  t.ok(/✔ LINK-09/.test(r.stdout))
+  t.absent(/compat/.test(r.stdout.split('\n')[0]), 'compat, the mixed lane\'s, isn\'t run on after')
+})
+
 test('mcp: proof_ci returns the verdict, stages, problems and the report', async (t) => {
   const repo = linkingRepo(t)
   const child = spawn(process.execPath, [BIN, 'mcp'], { stdio: ['pipe', 'pipe', 'inherit'] })
