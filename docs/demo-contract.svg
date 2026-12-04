@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="909" height="365" viewBox="0 0 909 365" role="img" aria-label="A terminal session, rules and checks: sed -n 33,41p linking/contract.md; proof check linking lag-seed-1.ndjson --rule LINK-02; grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check linking quiet.ndjson">
+<style>
+text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;font-size:14px;fill:#d7e2e0;white-space:pre;font-variant-ligatures:none}
+.cap{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:600;fill:#26d7c4;white-space:normal}
+.ctr{font-size:12px;fill:#7a8a88}
+.call{fill:#4de0d0;font-weight:bold}
+@keyframes k0{0%{opacity:1}31.217%{opacity:0}}.l0{animation:k0 39.66s step-end infinite}
+@keyframes k1{0%{opacity:1}31.217%{opacity:0}}.l1{animation:k1 39.66s step-end infinite}
+@keyframes k2{0%{opacity:1}31.217%{opacity:0}}.l2{animation:k2 39.66s step-end infinite}
+@keyframes k3{0%{opacity:0}1.513%{opacity:1}1.916%{opacity:0}}.l3{animation:k3 39.66s step-end infinite}
+@keyframes k4{0%{opacity:0}1.916%{opacity:1}2.320%{opacity:0}}.l4{animation:k4 39.66s step-end infinite}
+@keyframes k5{0%{opacity:0}2.320%{opacity:1}2.723%{opacity:0}}.l5{animation:k5 39.66s step-end infinite}
+@keyframes k6{0%{opacity:0}2.723%{opacity:1}3.127%{opacity:0}}.l6{animation:k6 39.66s step-end infinite}
+@keyframes k7{0%{opacity:0}3.127%{opacity:1}3.530%{opacity:0}}.l7{animation:k7 39.66s step-end infinite}
+@keyframes k8{0%{opacity:0}3.530%{opacity:1}3.934%{opacity:0}}.l8{animation:k8 39.66s step-end infinite}
+@keyframes k9{0%{opacity:0}3.934%{opacity:1}4.337%{opacity:0}}.l9{animation:k9 39.66s step-end infinite}
+@keyframes k10{0%{opacity:0}4.337%{opacity:1}4.741%{opacity:0}}.l10{animation:k10 39.66s step-end infinite}
+@keyframes k11{0%{opacity:0}4.741%{opacity:1}5.144%{opacity:0}}.l11{animation:k11 39.66s step-end infinite}
+@keyframes k12{0%{opacity:0}5.144%{opacity:1}5.547%{opacity:0}}.l12{animation:k12 39.66s step-end infinite}
+@keyframes k13{0%{opacity:0}5.547%{opacity:1}5.951%{opacity:0}}.l13{animation:k13 39.66s step-end infinite}
+@keyframes k14{0%{opacity:0}5.951%{opacity:1}6.354%{opacity:0}}.l14{animation:k14 39.66s step-end infinite}
+@keyframes k15{0%{opacity:0}6.354%{opacity:1}6.758%{opacity:0}}.l15{animation:k15 39.66s step-end infinite}
+@keyframes k16{0%{opacity:0}6.758%{opacity:1}7.161%{opacity:0}}.l16{animation:k16 39.66s step-end infinite}
+@keyframes k17{0%{opacity:0}7.161%{opacity:1}7.565%{opacity:0}}.l17{animation:k17 39.66s step-end infinite}
+@keyframes k18{0%{opacity:0}7.565%{opacity:1}7.968%{opacity:0}}.l18{animation:k18 39.66s step-end infinite}
+@keyframes k19{0%{opacity:0}7.968%{opacity:1}31.217%{opacity:0}}.l19{animation:k19 39.66s step-end infinite}
+@keyframes k20{0%{opacity:0}10.893%{opacity:1}31.217%{opacity:0}}.l20{animation:k20 39.66s step-end infinite}
+@keyframes k21{0%{opacity:0}11.246%{opacity:1}31.217%{opacity:0}}.l21{animation:k21 39.66s step-end infinite}
+@keyframes k22{0%{opacity:0}11.599%{opacity:1}31.217%{opacity:0}}.l22{animation:k22 39.66s step-end infinite}
+@keyframes k23{0%{opacity:0}11.952%{opacity:1}31.217%{opacity:0}}.l23{animation:k23 39.66s step-end infinite}
+@keyframes k24{0%{opacity:0}12.305%{opacity:1}31.217%{opacity:0}}.l24{animation:k24 39.66s step-end infinite}
+@keyframes k25{0%{opacity:0}12.658%{opacity:1}31.217%{opacity:0}}.l25{animation:k25 39.66s step-end infinite}
+@keyframes k26{0%{opacity:0}13.011%{opacity:1}31.217%{opacity:0}}.l26{animation:k26 39.66s step-end infinite}
+@keyframes k27{0%{opacity:0}13.364%{opacity:1}31.217%{opacity:0}}.l27{animation:k27 39.66s step-end infinite}
+@keyframes k28{0%{opacity:0}13.717%{opacity:1}31.217%{opacity:0}}.l28{animation:k28 39.66s step-end infinite}
+@keyframes k29{0%{opacity:0}16.088%{opacity:1}31.217%{opacity:0}}.l29{animation:k29 39.66s step-end infinite}
+@keyframes k30{0%{opacity:0}31.217%{opacity:1}65.309%{opacity:0}}.l30{animation:k30 39.66s step-end infinite}
+@keyframes k31{0%{opacity:0}31.217%{opacity:1}65.309%{opacity:0}}.l31{animation:k31 39.66s step-end infinite}
+@keyframes k32{0%{opacity:0}31.217%{opacity:1}65.309%{opacity:0}}.l32{animation:k32 39.66s step-end infinite}
+@keyframes k33{0%{opacity:0}32.730%{opacity:1}33.118%{opacity:0}}.l33{animation:k33 39.66s step-end infinite}
+@keyframes k34{0%{opacity:0}33.118%{opacity:1}33.506%{opacity:0}}.l34{animation:k34 39.66s step-end infinite}
+@keyframes k35{0%{opacity:0}33.506%{opacity:1}33.894%{opacity:0}}.l35{animation:k35 39.66s step-end infinite}
+@keyframes k36{0%{opacity:0}33.894%{opacity:1}34.282%{opacity:0}}.l36{animation:k36 39.66s step-end infinite}
+@keyframes k37{0%{opacity:0}34.282%{opacity:1}34.670%{opacity:0}}.l37{animation:k37 39.66s step-end infinite}
+@keyframes k38{0%{opacity:0}34.670%{opacity:1}35.058%{opacity:0}}.l38{animation:k38 39.66s step-end infinite}
+@keyframes k39{0%{opacity:0}35.058%{opacity:1}35.446%{opacity:0}}.l39{animation:k39 39.66s step-end infinite}
+@keyframes k40{0%{opacity:0}35.446%{opacity:1}35.834%{opacity:0}}.l40{animation:k40 39.66s step-end infinite}
+@keyframes k41{0%{opacity:0}35.834%{opacity:1}36.222%{opacity:0}}.l41{animation:k41 39.66s step-end infinite}
+@keyframes k42{0%{opacity:0}36.222%{opacity:1}36.610%{opacity:0}}.l42{animation:k42 39.66s step-end infinite}
+@keyframes k43{0%{opacity:0}36.610%{opacity:1}36.998%{opacity:0}}.l43{animation:k43 39.66s step-end infinite}
+@keyframes k44{0%{opacity:0}36.998%{opacity:1}37.385%{opacity:0}}.l44{animation:k44 39.66s step-end infinite}
+@keyframes k45{0%{opacity:0}37.385%{opacity:1}37.773%{opacity:0}}.l45{animation:k45 39.66s step-end infinite}
+@keyframes k46{0%{opacity:0}37.773%{opacity:1}38.161%{opacity:0}}.l46{animation:k46 39.66s step-end infinite}
+@keyframes k47{0%{opacity:0}38.161%{opacity:1}38.549%{opacity:0}}.l47{animation:k47 39.66s step-end infinite}
+@keyframes k48{0%{opacity:0}38.549%{opacity:1}38.937%{opacity:0}}.l48{animation:k48 39.66s step-end infinite}
+@keyframes k49{0%{opacity:0}38.937%{opacity:1}39.325%{opacity:0}}.l49{animation:k49 39.66s step-end infinite}
+@keyframes k50{0%{opacity:0}39.325%{opacity:1}39.713%{opacity:0}}.l50{animation:k50 39.66s step-end infinite}
+@keyframes k51{0%{opacity:0}39.713%{opacity:1}40.101%{opacity:0}}.l51{animation:k51 39.66s step-end infinite}
+@keyframes k52{0%{opacity:0}40.101%{opacity:1}40.489%{opacity:0}}.l52{animation:k52 39.66s step-end infinite}
+@keyframes k53{0%{opacity:0}40.489%{opacity:1}40.877%{opacity:0}}.l53{animation:k53 39.66s step-end infinite}
+@keyframes k54{0%{opacity:0}40.877%{opacity:1}41.265%{opacity:0}}.l54{animation:k54 39.66s step-end infinite}
+@keyframes k55{0%{opacity:0}41.265%{opacity:1}41.653%{opacity:0}}.l55{animation:k55 39.66s step-end infinite}
+@keyframes k56{0%{opacity:0}41.653%{opacity:1}42.041%{opacity:0}}.l56{animation:k56 39.66s step-end infinite}
+@keyframes k57{0%{opacity:0}42.041%{opacity:1}42.429%{opacity:0}}.l57{animation:k57 39.66s step-end infinite}
+@keyframes k58{0%{opacity:0}42.429%{opacity:1}65.309%{opacity:0}}.l58{animation:k58 39.66s step-end infinite}
+@keyframes k59{0%{opacity:0}45.338%{opacity:1}65.309%{opacity:0}}.l59{animation:k59 39.66s step-end infinite}
+@keyframes k60{0%{opacity:0}45.691%{opacity:1}65.309%{opacity:0}}.l60{animation:k60 39.66s step-end infinite}
+@keyframes k61{0%{opacity:0}46.044%{opacity:1}65.309%{opacity:0}}.l61{animation:k61 39.66s step-end infinite}
+@keyframes k62{0%{opacity:0}46.397%{opacity:1}65.309%{opacity:0}}.l62{animation:k62 39.66s step-end infinite}
+@keyframes k63{0%{opacity:0}46.750%{opacity:1}65.309%{opacity:0}}.l63{animation:k63 39.66s step-end infinite}
+@keyframes k64{0%{opacity:0}47.103%{opacity:1}65.309%{opacity:0}}.l64{animation:k64 39.66s step-end infinite}
+@keyframes k65{0%{opacity:0}47.456%{opacity:1}65.309%{opacity:0}}.l65{animation:k65 39.66s step-end infinite}
+@keyframes k66{0%{opacity:0}47.809%{opacity:1}65.309%{opacity:0}}.l66{animation:k66 39.66s step-end infinite}
+@keyframes k67{0%{opacity:0}50.180%{opacity:1}65.309%{opacity:0}}.l67{animation:k67 39.66s step-end infinite}
+@keyframes k68{0%{opacity:0}65.309%{opacity:1}100.000%{opacity:0}}.l68{animation:k68 39.66s step-end infinite}
+@keyframes k69{0%{opacity:0}65.309%{opacity:1}100.000%{opacity:0}}.l69{animation:k69 39.66s step-end infinite}
+@keyframes k70{0%{opacity:0}65.309%{opacity:1}100.000%{opacity:0}}.l70{animation:k70 39.66s step-end infinite}
+@keyframes k71{0%{opacity:0}66.822%{opacity:1}67.191%{opacity:0}}.l71{animation:k71 39.66s step-end infinite}
+@keyframes k72{0%{opacity:0}67.191%{opacity:1}67.560%{opacity:0}}.l72{animation:k72 39.66s step-end infinite}
+@keyframes k73{0%{opacity:0}67.560%{opacity:1}67.929%{opacity:0}}.l73{animation:k73 39.66s step-end infinite}
+@keyframes k74{0%{opacity:0}67.929%{opacity:1}68.298%{opacity:0}}.l74{animation:k74 39.66s step-end infinite}
+@keyframes k75{0%{opacity:0}68.298%{opacity:1}68.667%{opacity:0}}.l75{animation:k75 39.66s step-end infinite}
+@keyframes k76{0%{opacity:0}68.667%{opacity:1}69.036%{opacity:0}}.l76{animation:k76 39.66s step-end infinite}
+@keyframes k77{0%{opacity:0}69.036%{opacity:1}69.405%{opacity:0}}.l77{animation:k77 39.66s step-end infinite}
+@keyframes k78{0%{opacity:0}69.405%{opacity:1}69.774%{opacity:0}}.l78{animation:k78 39.66s step-end infinite}
+@keyframes k79{0%{opacity:0}69.774%{opacity:1}70.143%{opacity:0}}.l79{animation:k79 39.66s step-end infinite}
+@keyframes k80{0%{opacity:0}70.143%{opacity:1}70.512%{opacity:0}}.l80{animation:k80 39.66s step-end infinite}
+@keyframes k81{0%{opacity:0}70.512%{opacity:1}70.881%{opacity:0}}.l81{animation:k81 39.66s step-end infinite}
+@keyframes k82{0%{opacity:0}70.881%{opacity:1}71.250%{opacity:0}}.l82{animation:k82 39.66s step-end infinite}
+@keyframes k83{0%{opacity:0}71.250%{opacity:1}71.619%{opacity:0}}.l83{animation:k83 39.66s step-end infinite}
+@keyframes k84{0%{opacity:0}71.619%{opacity:1}71.988%{opacity:0}}.l84{animation:k84 39.66s step-end infinite}
+@keyframes k85{0%{opacity:0}71.988%{opacity:1}72.357%{opacity:0}}.l85{animation:k85 39.66s step-end infinite}
+@keyframes k86{0%{opacity:0}72.357%{opacity:1}72.726%{opacity:0}}.l86{animation:k86 39.66s step-end infinite}
+@keyframes k87{0%{opacity:0}72.726%{opacity:1}73.095%{opacity:0}}.l87{animation:k87 39.66s step-end infinite}
+@keyframes k88{0%{opacity:0}73.095%{opacity:1}73.464%{opacity:0}}.l88{animation:k88 39.66s step-end infinite}
+@keyframes k89{0%{opacity:0}73.464%{opacity:1}73.833%{opacity:0}}.l89{animation:k89 39.66s step-end infinite}
+@keyframes k90{0%{opacity:0}73.833%{opacity:1}74.202%{opacity:0}}.l90{animation:k90 39.66s step-end infinite}
+@keyframes k91{0%{opacity:0}74.202%{opacity:1}74.571%{opacity:0}}.l91{animation:k91 39.66s step-end infinite}
+@keyframes k92{0%{opacity:0}74.571%{opacity:1}74.940%{opacity:0}}.l92{animation:k92 39.66s step-end infinite}
+@keyframes k93{0%{opacity:0}74.940%{opacity:1}75.309%{opacity:0}}.l93{animation:k93 39.66s step-end infinite}
+@keyframes k94{0%{opacity:0}75.309%{opacity:1}75.678%{opacity:0}}.l94{animation:k94 39.66s step-end infinite}
+@keyframes k95{0%{opacity:0}75.678%{opacity:1}76.047%{opacity:0}}.l95{animation:k95 39.66s step-end infinite}
+@keyframes k96{0%{opacity:0}76.047%{opacity:1}76.416%{opacity:0}}.l96{animation:k96 39.66s step-end infinite}
+@keyframes k97{0%{opacity:0}76.416%{opacity:1}76.785%{opacity:0}}.l97{animation:k97 39.66s step-end infinite}
+@keyframes k98{0%{opacity:0}76.785%{opacity:1}100.000%{opacity:0}}.l98{animation:k98 39.66s step-end infinite}
+@keyframes k99{0%{opacity:0}79.676%{opacity:1}100.000%{opacity:0}}.l99{animation:k99 39.66s step-end infinite}
+@keyframes k100{0%{opacity:0}80.029%{opacity:1}100.000%{opacity:0}}.l100{animation:k100 39.66s step-end infinite}
+@keyframes k101{0%{opacity:0}80.382%{opacity:1}100.000%{opacity:0}}.l101{animation:k101 39.66s step-end infinite}
+@keyframes k102{0%{opacity:0}80.735%{opacity:1}100.000%{opacity:0}}.l102{animation:k102 39.66s step-end infinite}
+@keyframes k103{0%{opacity:0}81.088%{opacity:1}100.000%{opacity:0}}.l103{animation:k103 39.66s step-end infinite}
+@keyframes k104{0%{opacity:0}81.441%{opacity:1}100.000%{opacity:0}}.l104{animation:k104 39.66s step-end infinite}
+@keyframes k105{0%{opacity:0}81.794%{opacity:1}100.000%{opacity:0}}.l105{animation:k105 39.66s step-end infinite}
+@keyframes k106{0%{opacity:0}82.147%{opacity:1}100.000%{opacity:0}}.l106{animation:k106 39.66s step-end infinite}
+@keyframes k107{0%{opacity:0}82.500%{opacity:1}100.000%{opacity:0}}.l107{animation:k107 39.66s step-end infinite}
+@keyframes k108{0%{opacity:0}84.870%{opacity:1}100.000%{opacity:0}}.l108{animation:k108 39.66s step-end infinite}
+</style>
+<rect width="909" height="365" rx="10" fill="#0f1716"/>
+<rect width="909" height="30" rx="10" fill="#16211f"/><rect y="20" width="909" height="10" fill="#16211f"/>
+<rect y="30" width="909" height="60" fill="#0a100f"/><rect x="16" y="40" width="3" height="40" fill="#26d7c4"/><rect y="89" width="909" height="1" fill="#1f2d2b"/>
+<circle cx="20" cy="15" r="6" fill="#ff5f57"/><circle cx="40" cy="15" r="6" fill="#febc2e"/><circle cx="60" cy="15" r="6" fill="#28c840"/>
+<text x="454.5" y="20" text-anchor="middle" fill="#7a8a88" style="font-size:12px">proof · rules and checks</text>
+<g class="l0" opacity="0"><text class="cap" x="26" y="55">A rule is a heading, a few fields and a check block in a small language over events.</text><text class="cap" x="26" y="76">This one is from the example contract.</text></g>
+<g class="l1" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">1 / 3</text></g>
+<g class="l2" opacity="0"><text x="16" y="120"><tspan fill="#7a8a88"># one rule</tspan></text></g>
+<g class="l3" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>se<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l4" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l5" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l6" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 3<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l7" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l8" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l9" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l10" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p li<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l11" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p link<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l12" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linkin<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l13" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l14" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/co<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l15" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/cont<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l16" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/contra<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l17" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/contract<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l18" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/contract.m<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l19" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/contract.md</text></g>
+<g class="l20" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">### LINK-02: Every message is applied exactly once, even across a restart</tspan></text></g>
+<g class="l21" opacity="0"><text x="16" y="177"><tspan fill="#7a8a88">- proof:</tspan><tspan fill="#d7e2e0"> determinism</tspan></text></g>
+<g class="l22" opacity="0"><text x="16" y="196"><tspan fill="#7a8a88">- scenario:</tspan><tspan fill="#d7e2e0"> sync</tspan></text></g>
+<g class="l23" opacity="0"><text x="16" y="215"><tspan fill="#7a8a88">- seeds:</tspan><tspan fill="#d7e2e0"> 30</tspan></text></g>
+<g class="l24" opacity="0"><text x="16" y="234"></text></g>
+<g class="l25" opacity="0"><text x="16" y="253"><tspan fill="#7a8a88">```ruby check</tspan></text></g>
+<g class="l26" opacity="0"><text x="16" y="272"><tspan fill="#c792ea">forall</tspan><tspan fill="#d7e2e0"> </tspan><tspan fill="#26d7c4">msg.sent</tspan><tspan fill="#d7e2e0"> </tspan><tspan fill="#d7e2e0">{</tspan><tspan fill="#d7e2e0">id</tspan><tspan fill="#d7e2e0">:</tspan><tspan fill="#d7e2e0"> </tspan><tspan fill="#ffd166">$id</tspan><tspan fill="#d7e2e0">}</tspan><tspan fill="#d7e2e0">:</tspan></text></g>
+<g class="l27" opacity="0"><text x="16" y="291"><tspan fill="#d7e2e0">  </tspan><tspan fill="#c792ea">once</tspan><tspan fill="#d7e2e0"> </tspan><tspan fill="#26d7c4">msg.applied</tspan><tspan fill="#d7e2e0"> </tspan><tspan fill="#d7e2e0">{</tspan><tspan fill="#d7e2e0">id</tspan><tspan fill="#d7e2e0">:</tspan><tspan fill="#d7e2e0"> </tspan><tspan fill="#ffd166">$id</tspan><tspan fill="#d7e2e0">}</tspan></text></g>
+<g class="l28" opacity="0"><text x="16" y="310"><tspan fill="#7a8a88">```</tspan></text></g>
+<g class="l29" opacity="0"><rect x="10" y="331" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="331" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="348">→ forall binds $id to each msg.sent; once wants exactly one msg.applied with that id.</text></g>
+<g class="l30" opacity="0"><text class="cap" x="26" y="55">proof check runs rules against traces you already have: a saved seed, a CI run,</text><text class="cap" x="26" y="76">a real device. This trace is seed 1 of a run with the bug back.</text></g>
+<g class="l31" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">2 / 3</text></g>
+<g class="l32" opacity="0"><text x="16" y="120"><tspan fill="#7a8a88"># check a trace you already have</tspan></text></g>
+<g class="l33" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>pr<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l34" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proo<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l35" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l36" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof ch<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l37" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof chec<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l38" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l39" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check li<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l40" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check link<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l41" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linkin<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l42" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l43" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking la<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l44" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l45" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-se<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l46" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l47" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l48" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.n<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l49" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndj<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l50" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndjso<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l51" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndjson <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l52" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndjson --<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l53" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndjson --ru<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l54" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndjson --rule<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l55" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndjson --rule L<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l56" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndjson --rule LIN<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l57" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndjson --rule LINK-<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l58" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof check linking lag-seed-1.ndjson --rule LINK-02</text></g>
+<g class="l59" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">proof check</tspan><tspan>  </tspan><tspan fill="#26d7c4">toy-linking@0</tspan><tspan opacity="0.6"> · </tspan><tspan>strict order</tspan><tspan opacity="0.6"> · </tspan><tspan>1 trace</tspan></text></g>
+<g class="l60" opacity="0"><text x="16" y="177"></text></g>
+<g class="l61" opacity="0"><text x="16" y="196"><tspan>  </tspan><tspan opacity="0.6">toy-linking@0</tspan></text></g>
+<g class="l62" opacity="0"><text x="16" y="215"><tspan>  </tspan><tspan fill="#ff6b6b">✘</tspan><tspan> </tspan><tspan font-weight="bold">LINK-02</tspan><tspan>  Every message is applied exactly once, even across a restart</tspan></text></g>
+<g class="l63" opacity="0"><text x="16" y="234"><tspan>             </tspan><tspan opacity="0.6">1 failing: . seed lag-seed-1: line 40 `once msg.applied {id: $id}`: 2 matching, expected ==</tspan></text></g>
+<g class="l64" opacity="0"><text x="16" y="253"><tspan>             </tspan><tspan opacity="0.6">1, msg.applied on mac (event 8)</tspan></text></g>
+<g class="l65" opacity="0"><text x="16" y="272"></text></g>
+<g class="l66" opacity="0"><text x="16" y="291"><tspan fill="#ff6b6b">1 ✘ not met</tspan></text></g>
+<g class="l67" opacity="0"><rect x="10" y="312" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="312" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="329">→ Two matching events where the rule wants one: the clause and the event that broke it.</text></g>
+<g class="l68" opacity="0"><text class="cap" x="26" y="55">A rule never passes vacuously. Strip every msg.sent from a good trace and LINK-02</text><text class="cap" x="26" y="76">has nothing to hold over: it can't run, it isn't met.</text></g>
+<g class="l69" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">3 / 3</text></g>
+<g class="l70" opacity="0"><text x="16" y="120"><tspan fill="#7a8a88"># a trace with nothing to check</tspan></text></g>
+<g class="l71" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>gre<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l72" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l73" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v m<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l74" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l75" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sen<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l76" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent o<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l77" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-s<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l78" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l79" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l80" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndj<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l81" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l82" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l83" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; qui<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l84" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l85" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndj<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l86" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l87" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; p<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l88" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proo<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l89" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof c<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l90" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof chec<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l91" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check l<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l92" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check link<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l93" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check linking<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l94" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check linking qu<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l95" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check linking quiet<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l96" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check linking quiet.nd<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l97" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check linking quiet.ndjso<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l98" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check linking quiet.ndjson</text></g>
+<g class="l99" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">proof check</tspan><tspan>  </tspan><tspan fill="#26d7c4">toy-linking@0</tspan><tspan opacity="0.6"> · </tspan><tspan>strict order</tspan><tspan opacity="0.6"> · </tspan><tspan>1 trace</tspan></text></g>
+<g class="l100" opacity="0"><text x="16" y="177"></text></g>
+<g class="l101" opacity="0"><text x="16" y="196"><tspan>  </tspan><tspan opacity="0.6">toy-linking@0</tspan></text></g>
+<g class="l102" opacity="0"><text x="16" y="215"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-01</tspan><tspan>  A dropped connection is handled, closed once, and then left alone</tspan></text></g>
+<g class="l103" opacity="0"><text x="16" y="234"><tspan>  </tspan><tspan opacity="0.6">⊘</tspan><tspan> </tspan><tspan font-weight="bold">LINK-02</tspan><tspan>  Every message is applied exactly once, even across a restart</tspan></text></g>
+<g class="l104" opacity="0"><text x="16" y="253"><tspan>             </tspan><tspan opacity="0.6">never matched in any run: forall msg.sent {id: $id}:</tspan></text></g>
+<g class="l105" opacity="0"><text x="16" y="272"><tspan>  </tspan><tspan fill="#6ea8fe">◉</tspan><tspan> </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  The link feels instant</tspan></text></g>
+<g class="l106" opacity="0"><text x="16" y="291"></text></g>
+<g class="l107" opacity="0"><text x="16" y="310"><tspan fill="#5fd38d">1 ✔ met</tspan><tspan> · </tspan><tspan opacity="0.6">1 ⊘ can't run</tspan><tspan> · </tspan><tspan fill="#6ea8fe">1 ◉ human</tspan></text></g>
+<g class="l108" opacity="0"><rect x="10" y="331" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="331" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="348">→ LINK-01 still has drops to check, so it is met; LINK-02 says why it has no evidence.</text></g>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="64" viewBox="0 0 240 64" role="img" aria-label="proof">
+  <title>proof</title>
+  <circle cx="32" cy="32" r="30" fill="none" stroke="#17aa9a" stroke-width="2.5"/>
+  <circle cx="32" cy="32" r="25.5" fill="#26d7c4"/>
+  <path d="M11.5 33 H27" stroke="#073b35" stroke-width="1.8" stroke-linecap="round"/>
+  <g fill="#073b35">
+    <circle cx="12" cy="33" r="2.7"/>
+    <circle cx="19.5" cy="33" r="2.7"/>
+  </g>
+  <path d="M27 33 L33 39.5 L46 24" fill="none" stroke="#073b35" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(84 2)" fill="none" stroke="#17aa9a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 24 V60 M4 36 A12 12 0 1 0 28 36 A12 12 0 1 0 4 36"/>
+    <path d="M39 48 V36 A12 12 0 0 1 51 24 H54"/>
+    <circle cx="72" cy="36" r="12"/>
+    <circle cx="101" cy="36" r="12"/>
+    <path d="M126 48 V20 A10 10 0 0 1 136 10 H140 M118 25 H134"/>
+  </g>
+</svg>

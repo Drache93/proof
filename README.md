@@ -1,41 +1,163 @@
-# proof
+<p align="center">
+  <img src="docs/logo.svg" alt="proof" width="300">
+</p>
 
-Executable contracts. A feature's contract is a markdown file of numbered rules; each rule has a small check that runs against event traces from seeded scenario runs. `proof run` turns that into an evidence manifest for the PR: met, not met (with the failing seed and event), unproven, can't run, or human.
+<p align="center">
+  <b>Executable contracts for pull requests.</b><br>
+  Write a feature's rules before the code. Prove each one against seeded, replayable runs.<br>
+  Ship the evidence with the PR.
+</p>
 
-![A terminal session: proof lint, proof run with every rule met, then a bug put back and caught, and the manifest a PR carries](docs/demo.svg)
+<p align="center">
+  <img alt="license: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-26d7c4">
+  <img alt="node >= 20" src="https://img.shields.io/badge/node-%3E%3D20-17aa9a">
+  <img alt="tests: brittle" src="https://img.shields.io/badge/tests-brittle-073b35">
+  <img alt="1 runtime dependency" src="https://img.shields.io/badge/runtime%20deps-1-26d7c4">
+  <img alt="MCP server included" src="https://img.shields.io/badge/MCP-server-17aa9a">
+  <img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-f0b429">
+</p>
 
-It's the sibling to [bugbear](https://github.com/Drache93/bugbear): proof says *what broke*, bugbear shows *why*.
+<p align="center">
+  <img src="docs/demo-catch.svg" alt="A recorded terminal session: proof lint on a contract, proof run with every rule met, then LINK_BUG=lag puts a bug back and proof run reports LINK-02 not met with the failing seed, check line and event, and calls out the regression from the baseline" width="900">
+</p>
 
-proof is a generic tool: it ships no rules and no project data. A repo keeps its contracts under `proof/<feature>/<part>/`, beside the code they prove, and its `proof/proof.json` lists the rule sets it holds itself to.
+## Why proof
 
-- [docs/spec.md](docs/spec.md): trace format, check language, rule sets, results, CLI and MCP
-- [examples/linking](examples/linking): a toy phone-to-mac link with the shape of two real linking bugs, to see it work
+A pull request says *"handles reconnects"*, *"applies each message once"*, *"fixed the race"*. Whether a person or a coding agent wrote it, those claims are hard to check:
 
-## Try it
+- 🫥 **Tests pass vacuously.** A check that nothing was applied twice passes just as well when nothing was sent at all.
+- 🎲 **Distributed bugs are flaky.** A drop or a restart at the wrong moment fails one run in thirty, and nobody can make it fail again.
+- 📝 **The requirements drift.** What was agreed lives in an issue; what was tested lives in the code; nothing joins them.
 
-`bin.js` is linked as `proof` (`ln -s /path/to/proof/bin.js ~/.local/bin/proof`). A case is a folder with `contract.md`, or just its name: cases are found in `$PROOF_CASES` (colon-separated), `./proof` and `./cases`. A feature split across repos (the same feature folder in several of those roots) is one feature.
+proof joins them. The rules are written first, as a markdown **contract**. Each rule is checked against the **event traces** of seeded scenario runs, or by a command, by path coverage, or by a human reviewer. The result is a **manifest** the PR carries: which rules are met, which aren't (with the seed and the event that broke them), and which no run could prove.
 
-```sh
-proof cases                                  # every case and its last result
-proof lint my-feature                        # check a feature before code: AC coverage across parts, rule sets, links, events, syntax
-proof run my-feature                         # run every part's scenarios, one manifest
-proof run my-feature/core                    # just one part
+It's the sibling of [bugbear](https://github.com/Drache93/bugbear): **proof says what broke, bugbear shows why.**
 
-proof run examples/linking                   # the toy: all met, saved as the baseline
-LINK_BUG=lag proof run examples/linking      # LINK-02 not met: seed, clause and event
-proof replay examples/linking sync 1 --times 5
-proof step <trace> 8                         # the events around the failure
-proof run examples/linking --rule LINK-02 --json   # machine-readable, never coloured
-proof --help                                 # every command; proof <command> --help for its flags
-node scripts/demo.js                         # re-record docs/demo.svg from the real CLI
-npm test                                     # the tests, under brittle (brittle-node test/*.test.js)
+## How it works
+
+```mermaid
+flowchart LR
+  R["📋 requirements.md<br/>acceptance criteria"] --> C["📜 contract.md<br/>numbered rules + checks"]
+  C --> L{{"proof lint"}}
+  C --> S["🎲 seeded scenarios<br/>drive the real code"]
+  S -->|event traces| P{{"proof run"}}
+  C --> P
+  P --> M["✅ manifest.md<br/>evidence on the PR"]
+  P -.->|a failing seed| D["🔁 proof replay / step / events<br/>🐻 bugbear"]
+
+  classDef proof fill:#26d7c4,stroke:#17aa9a,color:#073b35,font-weight:bold
+  classDef file fill:#e8fbf8,stroke:#17aa9a,color:#073b35
+  class L,P proof
+  class R,C,S,M,D file
 ```
 
-Output on a terminal is coloured (✔ met, ✘ not met, ? unproven, ⊘ can't run, ◉ human, – waived), with a live progress line while scenarios run. `NO_COLOR` turns colour off, `FORCE_COLOR=1` forces it on; piped output keeps the symbols without colour. Its one dependency is the command line parser, [paparam](https://github.com/holepunchto/paparam) (`npm install`); the tests use [brittle](https://github.com/holepunchto/brittle), a dev dependency.
+1. **Contract first.** Requirements and rules are written and reviewed before any code, ideally by someone (or some agent) that won't write the code. `proof lint` checks them on their own.
+2. **Scenarios emit traces.** A scenario drives the real code and records events (`msg.sent`, `msg.applied`, `fault.drop`…) through `proof/trace`, a tiny emitter with no dependencies. Every choice goes through a seeded RNG, so a seed is a run you can replay.
+3. **`proof run` checks every rule** on every seed, compares with the baseline, and writes `.proof/manifest.md` for the PR.
 
-## Rule sets
+## A contract in 30 seconds
 
-Rules shared across features live in rule sets: markdown files of rules, in the repo or in a rules repo pinned by commit. `proof/proof.json`:
+A rule from [examples/linking/contract.md](examples/linking/contract.md), a toy phone-to-mac link with the shape of two real linking bugs:
+
+````markdown
+### LINK-02: Every message is applied exactly once, even across a restart
+- proof: determinism
+- scenario: sync
+- seeds: 30
+
+```ruby check
+forall msg.sent {id: $id}:
+  once msg.applied {id: $id}
+```
+````
+
+- **The heading is the claim.** `LINK-02` is the ID the manifest, the PR and the review all use.
+- **The fields say how it's proven:** by the `sync` scenario, over 30 seeds. `proof:` names the kind of evidence (`determinism`, `internals`, `real-run` or `human`).
+- **The check is a few lines over events:** for every `msg.sent`, bind `$id`, and require exactly one `msg.applied` with that id. If no `msg.sent` ever happens, the rule is *can't run*, not met: **a rule never passes vacuously.**
+
+The check language is deliberately small: `expect`, `once`, `never`, `never … until`, `before` and `count`, under `forall … where` scopes. Rules can instead be a command (`check: cmd`), path coverage (`check: paths`), a chaos run (`check: chaos`), or a human judgement (`proof: human`). See [docs/spec.md](docs/spec.md#3-rules).
+
+## What a rule can come back as
+
+| In the manifest | In the terminal | Means |
+| :-- | :-: | :-- |
+| ✅ **met** | `✔` | Every clause held on every seed that ran |
+| ❌ **not met** | `✘` | A seed broke it; the manifest names the seed, the clause and the first event that broke it |
+| ⚠️ **unproven** | `?` | In a real run, the order of two events couldn't be established, so it's neither met nor not met |
+| ⛔ **can't run** | `⊘` | The scenario is missing, or the run gave the rule nothing to check (no vacuous passes) |
+| 👀 **human** | `◉` | Not mechanical: a reviewer has to look |
+| ➖ **waived** | `–` | Waived in the contract, with a reason a reviewer can disagree with |
+
+Here is the manifest from the run above, as GitHub renders it in a PR:
+
+> ## Evidence
+>
+> Contract: toy-linking@0 · proof 0.1.0 · trace v1 · strict order · 10 scenario runs
+>
+> **Met in the baseline, not met now:** LINK-02 (not met)
+>
+> | Rule | Status | Proof |
+> | --- | --- | --- |
+> | LINK-01 A dropped connection is handled, closed once, and then left alone | ✅ met | 10 runs |
+> | LINK-02 Every message is applied exactly once, even across a restart | ❌ not met | 9 failing: sync seed 1: line 40 `once msg.applied {id: $id}`: 2 matching, expected == 1, msg.applied on mac (event 8) |
+> | LINK-03 The link feels instant | 👀 human | needs a reviewer |
+>
+> ✅ 1 met, ❌ 1 not met, 👀 1 human
+
+A met rule is evidence from the runs proof made, not a guarantee: it says the rule held on those seeds, in those scenarios.
+
+## Tour
+
+Every frame below is recorded from the real CLI by [scripts/demo.js](scripts/demo.js), run against [examples/linking](examples/linking).
+
+### 🔁 Debug a failure: replay, query, step
+
+The failing seed reproduces: `proof replay` runs it again and counts the distinct traces. `proof events` and `proof step` walk the trace to the event that broke the rule.
+
+<img src="docs/demo-debug.svg" alt="A recorded terminal session: LINK_BUG=lag proof run --rule LINK-02 fails on sync seed 1 at event 8; proof replay linking sync 1 --times 5 gives one distinct hash; proof events --grep m0 shows m0 applied at events 3 and 8; proof step shows the restart and resend around event 8" width="900">
+
+### 📜 Rules and checks: a rule, a trace, no vacuous passes
+
+`proof check` runs rules against traces you already have: a saved seed, a CI run, a real device. Take the event a rule is about out of a trace and the rule says it has no evidence, rather than passing.
+
+<img src="docs/demo-contract.svg" alt="A recorded terminal session: the LINK-02 rule printed from the contract, proof check against a failing trace reports it not met, and proof check against a trace with every msg.sent removed reports LINK-02 can't run" width="900">
+
+### ✅ The evidence: cases and the manifest
+
+`proof cases` lists every case and its last result; `.proof/manifest.md` is what goes in the PR.
+
+<img src="docs/demo-manifest.svg" alt="A recorded terminal session: proof cases shows the linking case with its last run regressed, then the manifest markdown with a status emoji per rule" width="900">
+
+### 🧭 Every command
+
+<img src="docs/demo-help.svg" alt="A recorded terminal session: proof --help listing every command, then proof run --help listing its flags" width="900">
+
+## For coding agents
+
+proof is built to sit behind an agent's PR. Add the MCP server:
+
+```sh
+claude mcp add proof -- node /path/to/proof/bin.js mcp
+```
+
+| Tool | Does |
+| :-- | :-- |
+| `proof_lint` | Check a contract before any code: syntax, scenarios, acceptance criteria no rule covers, unused events |
+| `proof_run` | Run the scenarios, check every rule, write the manifest, return each failure with its seed |
+| `proof_check` | Check rules against traces you already have |
+| `proof_replay` | Re-run one seed; with `times`, count the distinct traces |
+| `proof_events` · `proof_step` · `proof_diff` | Query a trace, see the events around a step, find where two traces part |
+| `proof_cases` | List the cases and their last results |
+
+The server's instructions give the agent a workflow:
+
+1. **Contract first.** The [`proof-contract` skill](skills/proof-contract/SKILL.md) takes a feature or issue to `requirements.md` and a reviewed `contract.md`, linted, before any code. Install it with `ln -s /path/to/proof/skills/proof-contract ~/.claude/skills/`.
+2. **Then code.** `proof_run` before writing code, to save a baseline (for a new feature most rules start not met or can't run), then work until it's green. *Can't run* is not a pass. When a rule fails, `proof_replay` its seed, `proof_step` to the failing event, and find out why with bugbear. Fix the code, not the check: a wrong rule is a contract change for a human to review.
+3. **Then evidence.** `proof_run` again before opening the PR, paste the manifest, and explain every rule that was met before and isn't now.
+
+## Rule sets, and features across repos
+
+**Rule sets** are rules shared across features: a markdown file in the repo, or in a rules repo **pinned by commit** (a branch or tag is refused, so a set can't change under a contract without a PR). A repo lists them in `proof/proof.json`:
 
 ```json
 {
@@ -46,28 +168,52 @@ Rules shared across features live in rule sets: markdown files of rules, in the 
 }
 ```
 
-An `inherit` set's rules (the default) join every part. An `answer` set's rules must each be answered by a part's own rule with the same ID, or waived under `## Waivers` with a reason. See [docs/spec.md](docs/spec.md#rule-sets).
+An `inherit` set's rules (the default) join every part. An `answer` set's rules must each be answered by the part's own rule with the same ID, or waived under `## Waivers` with a reason.
 
-## Writing a contract
+**Features across repos.** A feature that touches an app and its core library is split into **parts**, one per repo, under the same `proof/<feature>/` folder name. Each part proves only what its repo owns; `relies on: core/CORE-04` links across the boundary, and `proof lint <feature>` checks coverage of the acceptance criteria across every part. List both repos' `proof/` folders in `PROOF_CASES` and `proof run <feature>` writes one manifest. See [docs/spec.md](docs/spec.md#3b-where-contracts-live-and-features-with-parts).
 
-The `proof-contract` skill in [skills/proof-contract](skills/proof-contract/SKILL.md) walks an agent from requirements to a reviewed contract. Install it with `ln -s /path/to/proof/skills/proof-contract ~/.claude/skills/`.
+## Install and quick start
 
-## Emitting events
+proof needs Node.js 20 or later. Its one runtime dependency is the command line parser, [paparam](https://github.com/holepunchto/paparam).
+
+```sh
+git clone https://github.com/Drache93/proof && cd proof && npm install
+ln -s "$PWD/bin.js" ~/.local/bin/proof
+
+proof run examples/linking                   # the toy: all met, saved as the baseline
+LINK_BUG=lag proof run examples/linking      # put a bug back: LINK-02 not met, with seed, clause and event
+proof replay examples/linking sync 1 --times 5
+```
+
+In your own repo:
+
+```sh
+proof cases                                  # every case and its last result
+proof lint my-feature                        # check a feature before code: AC coverage, rule sets, links, events
+proof run my-feature                         # run every part's scenarios, one manifest
+proof run my-feature/core --rule CORE-02     # one part, one rule
+proof run my-feature --json                  # machine-readable, never coloured
+proof --help                                 # every command; proof <command> --help for its flags
+```
+
+A case is a folder with `contract.md`, or just its name, found in `$PROOF_CASES` (colon-separated), `./proof` and `./cases`. Terminal output is coloured; `NO_COLOR` turns it off and `FORCE_COLOR=1` forces it on.
+
+Scenarios emit events with `proof/trace` (no dependencies, no I/O, works on Bare and Node):
 
 ```js
-const trace = require('proof/trace')   // no dependencies, no I/O, works on Bare and Node
+const trace = require('proof/trace')
 trace.attach((line) => sink.write(line + '\n'))
 const ref = trace.actor('phone').emit('msg.sent', { id })
 trace.actor('mac').emit('msg.applied', { id }, { cause: ref })
 ```
 
-## MCP
+Developing proof itself: `npm test` runs the tests under [brittle](https://github.com/holepunchto/brittle), and `node scripts/demo.js` re-records the demos above from the real CLI (`node scripts/demo.js debug` for one).
 
-```sh
-claude mcp add proof -- node /path/to/proof/bin.js mcp
-```
+## Docs
 
-Tools: `proof_cases`, `proof_run`, `proof_check`, `proof_replay`, `proof_step`, `proof_events`, `proof_diff`, `proof_lint`.
+- [docs/spec.md](docs/spec.md): the trace format, the check language, rule sets, results, the CLI and MCP
+- [examples/linking](examples/linking): the toy contract and scenario used in every demo; `LINK_BUG=lag` or `LINK_BUG=no-error-listener` puts a bug back
+- [skills/proof-contract](skills/proof-contract/SKILL.md): the skill that writes requirements and a contract before code
 
 ## Status and disclaimer
 
