@@ -81,6 +81,8 @@ forall run.queued {run: $r, device: $d} where device.offline {device: $d}:
 - The fence is ```` ```ruby check ```` (or plain ```` ```check ````). GitHub picks the highlighter from the first word, and Ruby's highlighter suits the syntax: `key:` comes out like a symbol, `$var` like a global, and `#` starts a comment. proof only looks for the word `check`.
 - `proof` is one or more of `determinism`, `internals`, `real-run` or `human`. A `human` rule has no check block and appears in the manifest as judgement.
 - `guard: <what it guards>` marks a rule about behaviour that existed before the change and must not break. `proof prove --base` expects a guard to be met before the change as well as after, and every other rule not to be (see [Bugs and variants](#3c-bugs-and-variants)).
+- `lane: <name>[, <name>]` names the lanes the rule is judged on (see [Lanes](#3d-lanes-builds-and-ci)); the default is `after`, the code as it is. A rule is judged only on traces from its lanes, once per lane.
+- `shots: <name>[, <name>]` names screenshots a reviewer should look at, taken by a lane with `"shots": true`; the manifest links them next to the rule. Mostly for human rules: "the login screen reads well" with `- shots: login`.
 - `check: js <file>` instead of a check block is the escape hatch: a JS function that gets each trace's events and returns `{ result, reason }`. The manifest marks it as custom, because the protections below (no vacuous passes, unproven ordering) can't apply to it.
 - `check: cmd <command>` is for a rule about the repo, not a run: `git diff --quiet origin/main -- spec/local` for "storage doesn't change", or an existing test file. It runs once in the case's `cwd`, needs no scenario, and exit 0 is met. Its output's last lines are the evidence when it fails.
 - `check: paths <event>` with a ```` ```text paths ```` block is path coverage across every run of the rule's scenarios. The code reports each branch it takes as `<event> {point, path}`. Every listed `point/path` must be taken somewhere, and a taken path the list doesn't have fails too, so a new branch can't land unnoticed.
@@ -116,7 +118,9 @@ A bare string is short for `{ "from": <string> }`.
 
 **Waivers.** The manifest lists each waiver with its reason on every run, partial (`--rule`) or not, titled from the set that defines it. A waiver of an ID no set defines is a lint warning.
 
-**Git sets and the cache.** A pinned set is fetched once into `${XDG_CACHE_HOME:-~/.cache}/proof/rulesets/<first 16 hex of sha256(url)>` (`git init`, then `git fetch --depth 1 <url> <sha>` unless the commit is already there) and read with `git show <sha>:<path>`. With `PROOF_OFFLINE=1`, a set not in the cache is an error instead of a fetch.
+**Git sets and the cache.** A pinned set is a partial clone in `${XDG_CACHE_HOME:-~/.cache}/proof/rulesets/<first 16 hex of sha256(url)>`: `git init`, the URL as remote `origin` (marked a promisor with `partialclonefilter blob:none`), then `git fetch --depth 1 --filter=blob:none origin <sha>` unless the commit is already there. That fetches the commit and its trees, never file contents; `git show <sha>:<path>` then fetches just the blob it reads. **Only the files a rule set names are downloaded**, so a rules repo with big data or benchmark folders costs a few kilobytes. With `PROOF_OFFLINE=1` nothing is fetched at all, lazy blob fetches included (`GIT_NO_LAZY_FETCH=1`): a commit or file not in the cache is an error.
+
+**A folder as a set.** `path` (or a local `from`) may name a folder: the set is then every `*.md` file directly in it, sorted by name, read as one set. Its files' rules join one set, and an ID defined in two of them is an error. Only the folder's listing and its `.md` files are fetched.
 
 - `scenario` names a script in the case's `scenarios/` folder. `seeds` says how many seeded runs to check, and the default is 1.
 
@@ -238,7 +242,173 @@ A `ref` or file patch's paths are relative to the part's `cwd` (normally the rep
 6. The manifest and traces go under the original part's `.proof/variants/<name>/` (`bug-<name>`, `at-<ref>`), never compared with the baseline and never becoming it. Replays go under `.proof/variants/<name>/replays/`.
 7. The worktree is always removed (`git worktree remove --force`, then `git worktree prune`), also on Ctrl-C.
 
+**Lanes.** before and bugs run the rules on the after lane (see [Lanes](#lanes)); a rule only on another lane isn't in a variant, and `proof prove` judges the after lane. `proof ci` runs the other lanes as stages of their own.
+
 **What "before" needs.** The scenarios run against the old code, so a guard's scenarios must work without the feature: a scenario that calls an API the change adds crashes before the change, and its guard reports not met. Give guards scenarios (or steps) that only use what existed, and keep the change's new rules on scenarios of their own where they need new API. A new rule that crashes or can't run before the change counts as not met, which is what's expected of it.
+
+## 3d. Lanes, builds and ci
+
+One model: **rules × lanes × builds.** A rule says what must hold; a lane says how scenarios run; a build is a version of the code a lane can load.
+
+### Builds
+
+Named versions of the repo, in `proof.json` (the same config walk as rule sets: every `proof.json` from the part's folder up to the repo root, outermost first, a name defined again further in replacing the outer one; paths relative to the config file):
+
+```jsonc
+"builds": {
+  "base":    { "ref": "merge-base:origin/main", "run": "npm run build:lib" },
+  "release": { "ref": "latest-tag:v*" }
+}
+```
+
+| `ref` | Is |
+|---|---|
+| any commit, branch or tag | that commit |
+| `merge-base:<ref>` | where HEAD and `<ref>` parted: the code the PR started from |
+| `latest-tag:<glob>` | the highest-versioned tag matching `<glob>` (version order, so `v1.10.0` beats `v1.9.0`) reachable from HEAD |
+| `head` (implicit) | the code as it is, the working state |
+
+Each build is a scratch checkout made the way variants are (a detached `git worktree` under the OS temp folder, the repo's hooks off, `node_modules` linked from your checkout, removed afterwards; your working tree is only read). `run` is an optional build command run in it (`timeout`, default 10 minutes). Builds are made once per proof invocation and shared by every lane and part that names them. A build that can't be made (no tag matches, the ref isn't in a shallow clone, the build command fails) makes its lanes' rules **can't run**, with the reason, never failed.
+
+### Lanes
+
+How scenarios run. Every part has three built-in lanes: **after** (the default: the code as it is, today's `proof run`), and **before** and **bugs**, which run the after lane's rules against other code with [prove's semantics](#3c-bugs-and-variants). A rule names its lanes with `- lane:`; before and bugs can't be named (they judge the after rules). Config lanes:
+
+```jsonc
+"lanes": {
+  "mixed": { "builds": { "OLD": "release" }, "scenarios": "mixed-*" },
+  "e2e":   { "command": "npx playwright test e2e/{scenario}.spec.ts", "scenarios": ["e2e-offline-send"],
+             "sandbox": { "network": "dummy" }, "services": ["dht"],
+             "mounts": [{ "from": "~/.cache/models", "env": "MODELS_DIR", "ro": true }], "shots": true }
+}
+```
+
+| Field | Means |
+|---|---|
+| `builds` | `{ "<NAME>": "<build>" }`: each build's folder (the repo root of its checkout) goes to the scenarios as `PROOF_BUILD_<NAME>`. `PROOF_BUILD_HEAD` is always the code as it is, so a scenario finds a file in an old build with `path.join(PROOF_BUILD_OLD, path.relative(PROOF_BUILD_HEAD, file))` |
+| `scenarios` | a glob (`*`, `?`) or a list: the scenarios the lane runs. A lane with its own `command` and a list runs those names whether or not a file exists |
+| `command`, `cwd`, `timeout`, `seeds`, `parallel` | override the part's. A lane's `seeds` replaces each rule's |
+| `env` | extra environment for its scenarios |
+| `services` | services to start first (below) |
+| `sandbox` | run in a sandbox (below) |
+| `mounts` | `[{ "from", "env", "ro", "to" }]`: a host folder bound into the sandbox (read-only unless `"ro": false`, at its own path unless `to`), its path exported as `env`. Without a sandbox, the env is the host path |
+| `shots` | `true`: screenshots (below) |
+| `e2e` | `true`: an end-to-end lane for `proof ci --e2e`, also implied by `shots` or `sandbox` |
+
+Scenarios on a config lane also get `PROOF_LANE`. A lane's traces, manifest and baseline go under `.proof/lanes/<lane>/`, apart from the after lane's. `proof run <case> --lane <name>` runs one lane: only the rules on it, judged only on its traces. A failure on a lane names its scenario `<scenario>@<lane>` (`compat@mixed seed 3`), and `proof replay <case> compat@mixed 3` (or `--lane mixed`) replays it there.
+
+**Lint:** a rule naming a lane that isn't defined, or naming `before` or `bugs`, is an error; so is a rule whose scenario its lane doesn't run, and a rule with `shots:` none of whose lanes takes screenshots. A config error (a lane naming a build or service that isn't defined, a bad field) is an error too. A bug whose catching rule isn't on the after lane is a warning, since bugs run the after lane only.
+
+**Mixed versions.** A repo with replicated state (a log, a database other devices read) needs rules about versions meeting: a new writer and an old reader, an upgrade mid-run. A `mixed` lane with `"builds": { "OLD": "release" }` gives a scenario both versions at once; it runs the old one through `PROOF_BUILD_OLD` and the new one as usual, on the same seed, and the rule checks what they agree on. The example's `LINK-04` is the smallest form of it.
+
+### Services
+
+```jsonc
+"services": { "dht": { "run": "node proof/services/dht.mjs", "ready": "json", "env": "SOME_BOOTSTRAP_ENV" } }
+```
+
+Before a lane that names it runs, proof starts the service (from the repo root, or `cwd`), waits for its **first line of output to be JSON** (within `timeout`, default 30 s), exports that line as the variable `env` to the lane's scenarios, and after the lane stops it: SIGTERM to its whole process group, then SIGKILL. A service that exits, prints something else first, or isn't ready in time makes the lane's rules can't run, with its last output as the reason. In a sandboxed lane the service runs inside the same sandbox, so a service on loopback is reachable from the scenarios and nothing else.
+
+### Sandbox
+
+Linux only, with bubblewrap; elsewhere, or without `bwrap`, `unshare`, `nsenter` and `ip`, or with unprivileged user namespaces off, a sandboxed lane's rules are can't run with that reason.
+
+```jsonc
+"sandbox": { "network": "none" | "dummy" | "host", "writable": ["../build-cache"], "home": "fresh" }
+```
+
+- The filesystem is visible **read-only** (`bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --unshare-pid --die-with-parent`); writable are only the run's output folder under `.proof/`, the builds' scratch checkouts, a fresh `HOME`, and the `writable` paths. `HOME` and the `XDG_*` folders point into the fresh home; `TMPDIR` is the sandbox's own `/tmp`. The sandbox stops writes and the network, not reads.
+- `network: "none"`: loopback only.
+- `network: "dummy"`: loopback, plus a dummy interface `d0` (10.255.0.1/24) with no route. Apps that ask "am I online" see a network (Chromium's `navigator.onLine` is false with loopback alone) while nothing can leave: a connect to the internet fails with `ENETUNREACH`.
+- `network: "host"` (or no network key: the default is `none`): the host's network, only the filesystem sandboxed.
+
+One lane's services and scenarios share one network namespace: a holder process (`unshare --user --map-root-user --net`) sets up the interfaces and lives as long as the lane, and every command enters it with `nsenter --preserve-credentials`, then runs under `bwrap --unshare-user --uid <your uid> --gid <your gid>`, so files are written as you.
+
+### Shots
+
+A lane with `"shots": true` gives each scenario run `PROOF_SHOTS_DIR` (`.proof/lanes/<lane>/runs/<run>/shots/<scenario>/<seed>/`). After the run, every `*.png` there is listed in the manifest with its scenario, seed and step name (the file name without `.png`): in `manifest.json` under `shots`, and in `manifest.md` and the ci report as a **Screenshots** table with relative links. A rule's `- shots: login, settings` links those shots next to the rule, and says `settings (not taken)` for one no run took.
+
+### Fresh and pinned seeds
+
+Seeds are `1..n` unless a run is **fresh** (`proof run --fresh`, or a ci profile's `"fresh": true`): then each scenario gets `n` random seeds, recorded in the manifest (`fresh`) and the ci report. A fresh seed that fails is written to the part's **`pinned-seeds.json`** (`proof/<feature>/<part>/pinned-seeds.json`), with its lane, scenario, the rule it broke and the date:
+
+```json
+{ "seeds": [{ "lane": "after", "scenario": "sync", "seed": 1938475, "rule": "LINK-02", "found": "2026-12-04" }] }
+```
+
+**Commit it.** Every later run of that lane, fresh or not, in any profile, also runs the pinned seeds, so a failure a nightly run found once is checked on every PR after. It is one of the contract's own files, so `--at` lays it over old code too. Remove an entry only when the rule it broke changes.
+
+### proof ci
+
+One command for a pull request and for a nightly run. Profiles live under `"ci"` in `proof/proof.json` (or any config the targets read):
+
+```jsonc
+"ci": {
+  "pr":      { "lanes": ["lint", "after", "before", "bugs", "mixed"], "base": "origin/main" },
+  "nightly": { "lanes": ["after", "mixed", "e2e"], "seeds": 50, "fresh": true }
+}
+```
+
+`proof ci [<feature|case>...] [--profile pr|nightly|<name>] [--e2e] [--base <ref>] [--with <repo>] [-C <dir>]`. No target runs every feature and case found. The default profile is `pr`. Without a `ci` config, `pr` is lint, after, before (with `--base`, or `origin/HEAD` when there is one; otherwise skipped with a note) and bugs, and `nightly` is after with 50 fresh seeds. A profile's `seeds` is a floor (at least that many per scenario), `base` the ref for before, `fresh` random seeds, and `"e2e": true` is `--e2e` always. `--e2e` adds every lane with `shots`, a `sandbox`, or `"e2e": true`.
+
+Stages run in a fixed order, and the first that fails stops the rest (they're reported as skipped):
+
+```
+lint → after → before → bugs → the profile's other lanes, in its order → e2e lanes
+```
+
+| Stage | Fails when |
+|---|---|
+| lint | a contract has a lint error (lanes included) |
+| after | a rule on the after lane isn't met (can't run counts, as in prove, except a scenario that exits 77), or a rule regressed from the baseline |
+| before | a guard isn't met before the change, or a rule was met before and isn't now; a rule met before too is a warning |
+| bugs | a bug is missed; stale and unavailable bugs are warnings |
+| a lane | a rule on it isn't met. A lane that can't run here (no build, no sandbox, exit 77) is a warning, not a failure |
+
+Outputs: `.proof/ci/report.md` (one report: a stage table per target, the problems and warnings, then per target each lane's rule table, before and bugs sections, builds, fresh seeds and screenshots), `.proof/ci/report.json`, and when `GITHUB_STEP_SUMMARY` is set, report.md appended to it. Each lane's own manifest is written as usual. **Exit codes:** 0 green; 1 a rule not met, a regression, a missed bug or a broken guard; 2 a usage or config error (an unknown profile or lane, a base that isn't there, a bad `proof.json`).
+
+### A CI recipe
+
+```yaml
+# .github/workflows/proof.yml
+name: proof
+on:
+  pull_request:
+  schedule:
+    - cron: '0 3 * * *'
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0            # before, bugs and builds need the history and tags
+      - uses: actions/checkout@v4
+        with:
+          repository: Drache93/proof
+          path: .proof-tool
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm ci --prefix .proof-tool
+      - run: sudo apt-get install -y bubblewrap   # only for sandboxed (e2e) lanes
+      - name: proof ci (pull request)
+        if: github.event_name == 'pull_request'
+        run: node .proof-tool/bin.js ci --base origin/${{ github.base_ref }}
+      - name: proof ci (nightly)
+        if: github.event_name == 'schedule'
+        run: node .proof-tool/bin.js ci --profile nightly --e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof
+          path: |
+            .proof/ci/
+            **/.proof/lanes/*/runs/*/shots/
+      # a nightly run that found a failing fresh seed wrote it to pinned-seeds.json: commit it in a PR
+```
+
+On Ubuntu 24.04 and later, AppArmor restricts unprivileged user namespaces; a sandboxed lane then reports can't run with the reason, and `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` in the job lets it run.
 
 ## 4. Scenarios
 
@@ -255,6 +425,7 @@ A scenario is any command that drives the real code under test and writes a trac
 ```
 
 - The runner starts the command once per seed, with `PROOF_SCENARIO`, `PROOF_SEED` and `PROOF_TRACE` (the file to write) in the environment, and `{scenario}`, `{seed}` and `{trace}` replaced in the command. A scenario that exits non-zero or times out fails every rule that uses it, with its last error line as the evidence.
+- **Exit 77 means "can't run here".** A scenario that needs something the machine doesn't have (a build, a tool, a device) exits with 77 and says why on its last line of output, e.g. `PROOF_BUILD_OLD is not set`. Its rules come back can't run with that line as the reason: not met, not failed. It's the convention test runners like automake use for "skipped".
 - The scenarios live with the code they drive (for example under its `test/proof/`), because they use its test helpers. The case only points at them.
 - Node scenarios can use `require(process.env.PROOF_LIB + '/scenario')`, which attaches a file sink and gives a seeded `rng` and the `sim` actor. A Bare scenario attaches its own sink with `trace.attach()`.
 - Every choice a scenario makes (when a device drops, which device sends first) goes through the seeded `rng`, so one seed is one replayable run.
@@ -310,11 +481,13 @@ A second run is compared with the first: a rule that was met and now isn't gets 
 | `proof cases` | `proof_cases` | Lists cases and features, and the counts of each one's last run |
 | `proof run <case> [--rule ID,ID] [--seeds n] [--mode strict\|causal] [--rebaseline]` | `proof_run` | Runs scenarios and checks, writes the manifest, returns the summary and every failure with its seed. Exits 1 when a rule is not met or regressed |
 | `proof run <case> --at <ref> \| --bug <name> (repeatable) \| --bugs` | `proof_run` with `at`, `bug`, `bugs` | Runs a variant: the code as of `<ref>` with the current contract, or with a bug from `## Bugs` put back. Prints each variant's rules and, for a bug, caught or missed. Exits 1 when a rule is not met or a bug is stale or unavailable |
+| `proof run <case> --lane <name> [--fresh]` | `proof_run` with `lane`, `fresh` | Runs the rules on one lane (see [Lanes](#lanes)): its builds, services, sandbox and shots. Its manifest goes under `.proof/lanes/<lane>/`. A lane that can't run here makes its rules can't run, not failed |
+| `proof ci [<target>...] [--profile <name>] [--e2e] [--base <ref>]` | `proof_ci` | Every stage of a profile in order, stopping at the first that fails; one report (see [proof ci](#proof-ci)). Exits 0 green, 1 red, 2 usage or config error |
 | `proof prove <case\|feature> [--base <ref>] [--strict] [--seeds n] [--mode]` | `proof_prove` | After, before (with `--base`) and every bug, in one manifest. Exits 1 when a rule isn't met after, a rule regressed, a guard isn't met before, or a bug is missed; with `--strict`, also for a rule met before the change and a stale or unavailable bug (otherwise warnings) |
 | `proof bug add <case> <name> --fix <sha> --caught-by ID[,ID] [--base <ref>]` | `proof_bug_add` | Adds a `fix <sha>` row to `## Bugs` |
 | `proof bug save <case> <name> --from <patch> \| --staged \| --diff <ref> [--caught-by] [--ref <branch>]` | `proof_bug_save` | Saves the patch to the `proof-bugs` branch and adds a `ref <name>` row |
 | `proof check <case\|contract.md> <trace...> [--rule ID] [--mode]` | `proof_check` | Checks rules against existing traces, for example from a real run |
-| `proof replay <case> <scenario> <seed> [--times n] [--at <ref> \| --bug <name>]` | `proof_replay` | Reruns one seed and returns its trace path and hashes; with `--at` or `--bug`, in that variant |
+| `proof replay <case> <scenario>[@<lane>] <seed> [--times n] [--at <ref> \| --bug <name> \| --lane <name>]` | `proof_replay` | Reruns one seed and returns its trace path and hashes; with `--at` or `--bug`, in that variant; on a lane, with its builds, services and sandbox |
 | `proof lint <case\|feature\|contract.md>` | `proof_lint` | Parses a contract and lists its rules, errors and warnings. Exits 1 on an error |
 | `proof step <trace> <n> [--before k --after k]` | `proof_step` | Events around step n. With a `state` reducer declared in the contract, also the state at that step |
 | `proof diff <a> <b> [--causal] [--contract <case>]` | `proof_diff` | The first event where two traces differ, per actor in causal mode. Exits 1 when they differ |
@@ -334,7 +507,7 @@ What the MCP instructions tell agents:
 1. When starting work on an issue that has a case: `proof_run` first and keep the manifest as the baseline.
 2. When a rule fails: `proof_replay` the seed, then debug with bugbear. Don't edit the check to make it pass. A wrong rule is a contract amendment for a human to review.
 3. When fixing a bug a rule should have caught: add it under `## Bugs` with `proof_bug_add` (the fix's commit on the main line), or `proof_bug_save` for a bug that isn't one commit's reverse. Never commit patch files to main. If no rule catches it, propose one.
-4. Before declaring a PR done: `proof_prove` with `base` set to the branch the PR targets. Paste the manifest, and explain every rule that was met before and isn't now, and every warning.
+4. Before declaring a PR done: `proof_ci`, the green that counts (`proof_prove` is the same for one case without the other lanes), with `base` set to the branch the PR targets. Paste the report, look at every screenshot it lists, and explain every rule that was met before and isn't now, and every warning.
 
 ## Deliberately left out of v0
 

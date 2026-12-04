@@ -164,6 +164,96 @@ test('a git rule set pinned by sha is fetched once into the cache, then read off
   })
 })
 
+// A bare rules repo served through file://, allowing filters and any sha, with a big data
+// folder no rule set reads, and a folder of two set files
+function bareRules(t) {
+  const work = tmpdir(t, 'proof-rules-work-')
+  const bare = tmpdir(t, 'proof-rules-bare-')
+  const env = Object.assign({}, process.env, { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' })
+  const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', env }).trim()
+  git(work, 'init', '-q')
+  fs.writeFileSync(path.join(work, 'p2p.md'), SET)
+  fs.mkdirSync(path.join(work, 'sets'))
+  fs.writeFileSync(path.join(work, 'sets', 'a.md'), '# Contract: split@1\n\n## Rules\n\n### SP-01: one\n- proof: determinism\n- check: cmd `true`\n')
+  fs.writeFileSync(path.join(work, 'sets', 'b.md'), '# Contract: split@1\n\n## Rules\n\n### SP-02: two\n- proof: determinism\n- check: cmd `true`\n')
+  fs.writeFileSync(path.join(work, 'sets', 'notes.txt'), 'not a rule set\n')
+  fs.mkdirSync(path.join(work, 'data'))
+  fs.writeFileSync(path.join(work, 'data', 'big.bin'), Buffer.alloc(256 * 1024, 7))
+  git(work, 'add', '.')
+  git(work, 'commit', '-qm', 'one')
+  const sha = git(work, 'rev-parse', 'HEAD')
+  fs.writeFileSync(path.join(work, 'p2p.md'), SET + '\n### SET-03: Later\n')
+  git(work, 'commit', '-qam', 'two')
+  execFileSync('git', ['clone', '-q', '--bare', work, bare], { env })
+  git(bare, 'config', 'uploadpack.allowFilter', 'true')
+  git(bare, 'config', 'uploadpack.allowAnySHA1InWant', 'true')
+  return { url: 'file://' + bare, sha, blob: (p) => git(bare, 'rev-parse', `${sha}:${p}`) }
+}
+
+test('a git rule set fetches only the files it reads, and nothing at all offline', (t) => {
+  const { url, sha, blob } = bareRules(t)
+  const cache = tmpdir(t, 'proof-cache-')
+  const root = repo(t, {
+    'proof/proof.json': { rulesets: [{ from: url, ref: sha, path: 'p2p.md', as: 'answer' }] },
+    'proof/feat/part/contract.md': own('', '- SET-01: none\n- SET-02: none\n')
+  })
+  const missing = (dir, oid) => {
+    try {
+      execFileSync('git', ['-C', dir, 'cat-file', '-e', oid], { env: Object.assign({}, process.env, { GIT_NO_LAZY_FETCH: '1' }), stdio: 'ignore' })
+      return false
+    } catch {
+      return true
+    }
+  }
+  let dir
+  withEnv({ XDG_CACHE_HOME: cache, PROOF_OFFLINE: undefined }, () => {
+    t.alike([...loadContract(part(root)).rulesets[0].titles.keys()], ['SET-01', 'SET-02'])
+    dir = path.join(cache, 'proof', 'rulesets', fs.readdirSync(path.join(cache, 'proof', 'rulesets'))[0])
+  })
+  t.is(missing(dir, blob('p2p.md')), false, 'the file read is in the cache')
+  t.is(missing(dir, blob('data/big.bin')), true, 'the big blob no rule set names was never downloaded')
+  t.is(missing(dir, blob('sets/a.md')), true)
+  t.is(execFileSync('git', ['-C', dir, 'config', 'remote.origin.partialclonefilter'], { encoding: 'utf8' }).trim(), 'blob:none')
+
+  // every fetch from the remote goes through this upload-pack, which logs it
+  const log = path.join(dir, '..', 'fetches.log')
+  const hook = path.join(dir, '..', 'upload-pack.sh')
+  fs.writeFileSync(hook, `#!/bin/sh\necho fetch >> "${log}"\nexec git-upload-pack "$@"\n`, { mode: 0o755 })
+  execFileSync('git', ['-C', dir, 'config', 'remote.origin.uploadpack', hook])
+  const fetches = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).length : 0)
+
+  // a folder at the same commit: every *.md in it, one set; its blobs fetched lazily
+  const folder = { rulesets: [{ from: url, ref: sha, path: 'sets' }] }
+  fs.writeFileSync(path.join(root, 'proof', 'proof.json'), JSON.stringify(folder))
+  withEnv({ XDG_CACHE_HOME: cache, PROOF_OFFLINE: '1' }, () => {
+    t.exception(() => loadContract(part(root)), /sets\/a\.md isn't cached and PROOF_OFFLINE=1/)
+  })
+  t.is(fetches(), 0, 'offline, not even a lazy blob fetch reaches the remote')
+  withEnv({ XDG_CACHE_HOME: cache, PROOF_OFFLINE: undefined }, () => {
+    const c = loadContract(part(root))
+    t.alike(c.rules.map((r) => [r.id, r.inherited || null]), [['C-01', null], ['SP-01', 'split@1'], ['SP-02', 'split@1']])
+  })
+  t.ok(fetches() > 0, 'online, the folder files were fetched')
+  t.is(missing(dir, blob('data/big.bin')), true, 'still not the big blob')
+  const before = fetches()
+  withEnv({ XDG_CACHE_HOME: cache, PROOF_OFFLINE: '1' }, () => {
+    t.is(loadContract(part(root)).rules.length, 3, 'read from the cache offline')
+  })
+  t.is(fetches(), before)
+})
+
+test('a rule set folder with one ID in two files is an error', (t) => {
+  const root = repo(t, {
+    'proof/proof.json': { rulesets: ['sets'] },
+    'proof/sets/a.md': REPO,
+    'proof/sets/b.md': REPO.replace('repo@1', 'repo@1'),
+    'proof/feat/part/contract.md': own()
+  })
+  t.exception(() => loadContract(part(root)), /QC-01 is defined in both .*a\.md and .*b\.md/)
+  fs.rmSync(path.join(root, 'proof', 'sets', 'b.md'))
+  t.alike(loadContract(part(root)).rules.map((r) => r.id), ['C-01', 'QC-01', 'QC-02'])
+})
+
 test('a chaos check needs every scenario to have run under chaos, with faults', (t) => {
   const rule = { id: 'G-1', title: 't', proof: ['determinism'], chaos: true, scenarios: '*' }
   const tr = (scenario, ...types) => ({ scenario, seed: 1, events: types.map((type) => ({ type })) })

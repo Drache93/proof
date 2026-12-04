@@ -101,7 +101,7 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l11" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof cas<tspan fill="#26d7c4">▌</tspan></text></g>
 <g class="l12" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof case<tspan fill="#26d7c4">▌</tspan></text></g>
 <g class="l13" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof cases</text></g>
-<g class="l14" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">linking</tspan><tspan>  </tspan><tspan opacity="0.6">case</tspan><tspan>  toy-linking@0 · 3 rules · 1/1 scenarios written</tspan></text></g>
+<g class="l14" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">linking</tspan><tspan>  </tspan><tspan opacity="0.6">case</tspan><tspan>  toy-linking@0 · 4 rules · 2/2 scenarios written</tspan></text></g>
 <g class="l15" opacity="0"><text x="16" y="177"><tspan>  </tspan><tspan opacity="0.6">last run:</tspan><tspan> </tspan><tspan fill="#5fd38d">2 ✔ met</tspan><tspan> · </tspan><tspan fill="#6ea8fe">1 ◉ human</tspan></text></g>
 <g class="l16" opacity="0"><text x="16" y="196"><tspan opacity="0.6">  cases/linking</tspan></text></g>
 <g class="l17" opacity="0"><rect x="10" y="217" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="217" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="234">→ Two rules met and one for a human, with every scenario written.</text></g>

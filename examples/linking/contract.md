@@ -44,6 +44,17 @@ forall msg.sent {id: $id}:
 ### LINK-03: The link feels instant
 - proof: human
 
+### LINK-04: The last version and this one apply the same messages
+- proof: determinism
+- lane: mixed
+- scenario: compat
+- seeds: 5
+
+```ruby check
+forall msg.applied {id: $id} on old-mac:
+  once msg.applied {id: $id} on mac
+```
+
 ## Bugs
 
 The bugs these rules exist to catch. Here they are small patch files, because this example lives inside proof's own repo. In a real repo, name the commit that fixed the bug (`fix <sha>`), or save the patch to the `proof-bugs` branch with `proof bug save` (`ref <name>`), so main never carries them.

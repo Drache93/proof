@@ -53,7 +53,7 @@ test('mcp: initialize, list, run, step and a tool error', async (t) => {
   t.ok(list.result.tools.some((tool) => tool.name === 'proof_run'))
 
   const lint = await s.tool('proof_lint', { contract: path.join(dir, 'contract.md') })
-  t.is(lint.rules.length, 3)
+  t.is(lint.rules.length, 4)
 
   const run = await s.tool('proof_run', { case: dir, seeds: 5 })
   t.ok(/LINK-02 .* \| ✅ met \|/.test(run.markdown))

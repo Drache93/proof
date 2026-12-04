@@ -213,6 +213,61 @@ Every variant runs in a scratch `git worktree` under the OS temp folder: the cur
 
 It exits 1 when a rule isn't met after, a guard isn't met before, or a bug is missed; with `--strict`, also for a rule met before the change and for a stale or unavailable bug. `proof run <case> --bug <name>` (or `--bugs`, or `--at <ref>`) runs one variant on its own, and `proof replay … --bug <name>` replays a seed in it.
 
+## CI: one command
+
+A PR needs more than one run: the contract linted, every rule met, the rules shown to fail before the change and with each known bug, and, for a repo whose state outlives a version, the last release and this one run together. `proof ci` runs all of it in a fixed order, stops at the first stage that fails, and writes one report.
+
+```mermaid
+flowchart LR
+  L{{"lint"}} --> A["after<br/>the code as it is"]
+  A --> B["before<br/>the base's code"]
+  B --> G["bugs<br/>each put back"]
+  G --> M["other lanes<br/>e.g. mixed versions"]
+  M --> E["e2e lanes<br/>sandboxed, screenshots"]
+  E --> R["📋 .proof/ci/report.md<br/>+ GitHub step summary"]
+
+  classDef proof fill:#26d7c4,stroke:#17aa9a,color:#073b35,font-weight:bold
+  classDef file fill:#e8fbf8,stroke:#17aa9a,color:#073b35
+  class L proof
+  class A,B,G,M,E,R file
+```
+
+It's one model: **rules × lanes × builds.** A **build** is a named version of the repo (`merge-base:origin/main`, `latest-tag:v*`, any ref), checked out in a scratch worktree with an optional build command. A **lane** says how scenarios run: which builds they get (`PROOF_BUILD_OLD`), which services start first (a local testnet, ready when it prints a JSON line), whether they run in a sandbox (bubblewrap: read-only filesystem, fresh `HOME`, no network, or a dummy interface so apps think they're online while nothing leaves), and whether they take screenshots. A **rule** names its lane with `- lane: mixed` and is judged only on that lane's traces. All of it lives in `proof/proof.json`:
+
+```jsonc
+{
+  "builds":   { "release": { "ref": "latest-tag:v*" } },
+  "services": { "dht": { "run": "node proof/services/dht.mjs", "env": "DHT_BOOTSTRAP" } },
+  "lanes": {
+    "mixed": { "builds": { "OLD": "release" }, "scenarios": "mixed-*" },
+    "e2e":   { "command": "npx playwright test e2e/{scenario}.spec.ts", "services": ["dht"],
+               "sandbox": { "network": "dummy" }, "shots": true }
+  },
+  "ci": {
+    "pr":      { "lanes": ["lint", "after", "before", "bugs", "mixed"], "base": "origin/main" },
+    "nightly": { "lanes": ["after", "mixed", "e2e"], "seeds": 50, "fresh": true }
+  }
+}
+```
+
+A lane that can't run here (no tag to build, no bubblewrap, a scenario that exits 77) says so as *can't run*, with the reason, and doesn't fail the PR. A nightly run with fresh random seeds pins any seed that fails in `pinned-seeds.json`, and every run after runs it too. Exit codes: 0 green, 1 a rule not met, regressed, a guard broken or a bug missed, 2 a usage or config error.
+
+<img src="docs/demo-ci.svg" alt="A recorded terminal session: the example's proof.json with a build, a mixed lane and a pr profile; proof ci runs lint, after, before, bugs and mixed, each stage green, and writes .proof/ci/report.md; then the lag bug is put back and proof ci stops at after with LINK-02 not met, skipping the rest" width="900">
+
+In GitHub Actions:
+
+```yaml
+- uses: actions/checkout@v4
+  with: { fetch-depth: 0 }                    # before, bugs and builds need history and tags
+- uses: actions/checkout@v4
+  with: { repository: Drache93/proof, path: .proof-tool }
+- run: npm ci && npm ci --prefix .proof-tool
+- run: node .proof-tool/bin.js ci --base origin/${{ github.base_ref }}            # on pull_request
+- run: node .proof-tool/bin.js ci --profile nightly --e2e                        # on schedule
+```
+
+The report lands in the job summary (`$GITHUB_STEP_SUMMARY`). The full workflow, the sandbox and every field are in [docs/spec.md](docs/spec.md#3d-lanes-builds-and-ci).
+
 ## Tour
 
 Every frame below is recorded from the real CLI by [scripts/demo.js](scripts/demo.js), run against [examples/linking](examples/linking).
@@ -251,6 +306,7 @@ claude mcp add proof -- node /path/to/proof/bin.js mcp
 | :-- | :-- |
 | `proof_lint` | Check a contract before any code: syntax, scenarios, acceptance criteria no rule covers, unused events |
 | `proof_run` | Run the scenarios, check every rule, write the manifest, return each failure with its seed; with `at` or `bug`, as a variant |
+| `proof_ci` | The green that counts: lint, after, before, bugs and every lane of a ci profile, one report, screenshot paths |
 | `proof_prove` | After, before and every known bug: show the rules catch what they claim |
 | `proof_bug_add` · `proof_bug_save` | Add a bug to the contract: a fix commit, or a patch on the `proof-bugs` branch |
 | `proof_check` | Check rules against traces you already have |
@@ -262,7 +318,7 @@ The server's instructions give the agent a workflow:
 
 1. **Contract first.** The [`proof-contract` skill](skills/proof-contract/SKILL.md) takes a feature or issue to `requirements.md` and a reviewed `contract.md`, linted, before any code. Install it with `ln -s /path/to/proof/skills/proof-contract ~/.claude/skills/`.
 2. **Then code.** `proof_run` before writing code, to save a baseline (for a new feature most rules start not met or can't run), then work until it's green. *Can't run* is not a pass. When a rule fails, `proof_replay` its seed, `proof_step` to the failing event, and find out why with bugbear. Fix the code, not the check: a wrong rule is a contract change for a human to review.
-3. **Then evidence.** When the agent fixes a bug a rule should have caught, it adds it under `## Bugs` (`proof_bug_add`). Before calling the PR done, `proof_prove` against the branch it targets: every rule met, new rules not met before the change, every bug caught. Paste the manifest, and explain every rule that was met before and isn't now.
+3. **Then evidence.** When the agent fixes a bug a rule should have caught, it adds it under `## Bugs` (`proof_bug_add`). Before calling the PR done, `proof_ci` against the branch it targets: every rule met on every lane, new rules not met before the change, every bug caught. Paste the report, look at its screenshots, and explain every rule that was met before and isn't now.
 
 ## Rule sets, and features across repos
 
@@ -277,7 +333,7 @@ The server's instructions give the agent a workflow:
 }
 ```
 
-An `inherit` set's rules (the default) join every part. An `answer` set's rules must each be answered by the part's own rule with the same ID, or waived under `## Waivers` with a reason.
+A set's `path` may be a folder of `.md` files, read as one set, and a git set is fetched as a partial clone: only the files the set names are downloaded, never the rest of the rules repo. An `inherit` set's rules (the default) join every part. An `answer` set's rules must each be answered by the part's own rule with the same ID, or waived under `## Waivers` with a reason.
 
 **Features across repos.** A feature that touches an app and its core library is split into **parts**, one per repo, under the same `proof/<feature>/` folder name. Each part proves only what its repo owns; `relies on: core/CORE-04` links across the boundary, and `proof lint <feature>` checks coverage of the acceptance criteria across every part. From one repo, name the other with `--with`: `proof run <feature> --with ../core-repo` checks every part and writes one manifest. See [docs/spec.md](docs/spec.md#3b-where-contracts-live-and-features-with-parts).
 
@@ -302,7 +358,9 @@ proof cases                                  # every case and its last result
 proof lint my-feature                        # check a feature before code: AC coverage, rule sets, links, events
 proof run my-feature                         # run every part's scenarios, one manifest
 proof run my-feature/core --rule CORE-02     # one part, one rule
-proof prove my-feature --base origin/main    # before the PR is done: after, before and every known bug
+proof prove my-feature --base origin/main    # after, before and every known bug
+proof run my-feature --lane mixed            # the rules on one lane, with its builds, services and sandbox
+proof ci --base origin/main                  # before the PR is done: every stage, one report
 proof bug add my-feature/core lost-ack --fix 3e1a9c0 --caught-by CORE-02
 proof run my-feature --json                  # machine-readable, never coloured
 proof --help                                 # every command; proof <command> --help for its flags
@@ -323,7 +381,7 @@ Developing proof itself: `npm test` runs the tests under [brittle](https://githu
 
 ## Docs
 
-- [docs/spec.md](docs/spec.md): the trace format, the check language, rule sets, results, bugs and variants, the CLI and MCP
+- [docs/spec.md](docs/spec.md): the trace format, the check language, rule sets, results, bugs and variants, lanes, builds and `proof ci`, the CLI and MCP
 - [examples/linking](examples/linking): the toy contract and scenario used in every demo; `proof run linking --bug lag` (or `--bug no-error-listener`) puts a bug back
 - [skills/proof-contract](skills/proof-contract/SKILL.md): the skill that writes requirements and a contract before code
 

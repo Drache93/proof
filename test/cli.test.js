@@ -27,11 +27,12 @@ function copyCase(t) {
 
 const COMMANDS = {
   cases: ['--json'],
-  run: ['<case>', '--rule', '--seeds', '--mode', '--rebaseline', '--at', '--bug', '--bugs', '--json'],
+  run: ['<case>', '--rule', '--seeds', '--mode', '--rebaseline', '--at', '--bug', '--bugs', '--lane', '--fresh', '--json'],
+  ci: ['[target]', '--profile', '--e2e', '--base', '--json'],
   prove: ['<case>', '--base', '--strict', '--seeds', '--mode', '--json'],
   bug: ['add', 'save'],
   check: ['<case|contract.md>', '<trace>', '--rule', '--mode', '--json'],
-  replay: ['<case>', '<scenario>', '<seed>', '--times', '--at', '--bug', '--json'],
+  replay: ['<case>', '<scenario>', '<seed>', '--times', '--at', '--bug', '--lane', '--json'],
   lint: ['<case|feature|contract.md>', '--json'],
   events: ['<trace>', '--type', '--actor', '--grep', '--limit', '--json'],
   step: ['<trace>', '<n>', '--before', '--after', '--json'],
@@ -132,10 +133,10 @@ test('lint styles kinds, warnings and errors', (t) => {
   t.ok(/^ {2}LINK-01 {2}check {3}A dropped connection/m.test(r.stdout))
   t.ok(/^! event conn\.opened is declared but no rule uses it$/m.test(r.stdout))
   t.ok(/^✔ no errors · \d+ warnings$/m.test(r.stdout))
-  fs.appendFileSync(path.join(dir, 'contract.md'), '\n### LINK-04: nothing proves it\n')
+  fs.appendFileSync(path.join(dir, 'contract.md'), '\n### LINK-05: nothing proves it\n')
   const bad = proof(['lint', dir])
   t.is(bad.code, 1)
-  t.ok(/^✘ LINK-04: no proof kind$/m.test(bad.stdout))
+  t.ok(/^✘ LINK-05: no proof kind$/m.test(bad.stdout))
   t.ok(/^✘ 2 errors · 7 warnings$/m.test(bad.stdout))
 })
 

@@ -143,8 +143,8 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l17" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --oneli<tspan fill="#26d7c4">▌</tspan></text></g>
 <g class="l18" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --onelin<tspan fill="#26d7c4">▌</tspan></text></g>
 <g class="l19" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --oneline</text></g>
-<g class="l20" opacity="0"><text x="16" y="158"><tspan>e9598c2 Save each message as the mac applies it</tspan></text></g>
-<g class="l21" opacity="0"><text x="16" y="177"><tspan>34a2148 A toy phone-to-mac link</tspan></text></g>
+<g class="l20" opacity="0"><text x="16" y="158"><tspan>3f395be Save each message as the mac applies it</tspan></text></g>
+<g class="l21" opacity="0"><text x="16" y="177"><tspan>988ecb4 A toy phone-to-mac link</tspan></text></g>
 <g class="l22" opacity="0"><rect x="10" y="198" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="198" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="215">→ A rule that would have passed before the change proves nothing about it.</text></g>
 <g class="l23" opacity="0"><text class="cap" x="26" y="55">The contract lists the bugs its rules exist to catch. LINK-01 is marked as a guard:</text><text class="cap" x="26" y="76">behaviour from before the change that must not break.</text></g>
 <g class="l24" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">2 / 3</text></g>

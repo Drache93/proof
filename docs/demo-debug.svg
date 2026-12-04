@@ -204,7 +204,7 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l37" opacity="0"><text x="16" y="291"><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">lag</tspan><tspan>  caught by LINK-02</tspan></text></g>
 <g class="l38" opacity="0"><text x="16" y="310"><tspan fill="#ff6b6b">1 ✘ not met</tspan><tspan opacity="0.6">  (10 scenario runs)</tspan></text></g>
 <g class="l39" opacity="0"><text x="16" y="329"><tspan opacity="0.6">manifest  linking/.proof/variants/bug-lag/manifest.md</tspan></text></g>
-<g class="l40" opacity="0"><text x="16" y="348"><tspan opacity="0.6">traces    linking/.proof/variants/bug-lag/runs/2026-12-04T08-54-28-581Z</tspan></text></g>
+<g class="l40" opacity="0"><text x="16" y="348"><tspan opacity="0.6">traces    linking/.proof/variants/bug-lag/runs/2026-12-04T09-18-32-773Z</tspan></text></g>
 <g class="l41" opacity="0"><rect x="10" y="369" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="369" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="386">→ Seed 1 fails at event 8. Is it flaky, or does it fail every time?</text></g>
 <g class="l42" opacity="0"><text class="cap" x="26" y="55">proof replay re-runs one seed. With --times it counts the distinct traces it gets:</text><text class="cap" x="26" y="76">1 means the failure reproduces exactly.</text></g>
 <g class="l43" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">2 / 4</text></g>
@@ -234,15 +234,15 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l67" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof replay linking sync 1 --bug lag --times <tspan fill="#26d7c4">▌</tspan></text></g>
 <g class="l68" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof replay linking sync 1 --bug lag --times 5</text></g>
 <g class="l69" opacity="0"><text x="16" y="158"><tspan opacity="0.6">0:</tspan><tspan> 25 events, strict 5180e16096a1, causal 48212f683a09</tspan></text></g>
-<g class="l70" opacity="0"><text x="16" y="177"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796374468685/0/sync/1.ndjson</tspan></text></g>
+<g class="l70" opacity="0"><text x="16" y="177"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796375912878/0/sync/1.ndjson</tspan></text></g>
 <g class="l71" opacity="0"><text x="16" y="196"><tspan opacity="0.6">1:</tspan><tspan> 25 events, strict 5180e16096a1, causal 48212f683a09</tspan></text></g>
-<g class="l72" opacity="0"><text x="16" y="215"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796374468685/1/sync/1.ndjson</tspan></text></g>
+<g class="l72" opacity="0"><text x="16" y="215"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796375912878/1/sync/1.ndjson</tspan></text></g>
 <g class="l73" opacity="0"><text x="16" y="234"><tspan opacity="0.6">2:</tspan><tspan> 25 events, strict 5180e16096a1, causal 48212f683a09</tspan></text></g>
-<g class="l74" opacity="0"><text x="16" y="253"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796374468685/2/sync/1.ndjson</tspan></text></g>
+<g class="l74" opacity="0"><text x="16" y="253"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796375912878/2/sync/1.ndjson</tspan></text></g>
 <g class="l75" opacity="0"><text x="16" y="272"><tspan opacity="0.6">3:</tspan><tspan> 25 events, strict 5180e16096a1, causal 48212f683a09</tspan></text></g>
-<g class="l76" opacity="0"><text x="16" y="291"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796374468685/3/sync/1.ndjson</tspan></text></g>
+<g class="l76" opacity="0"><text x="16" y="291"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796375912878/3/sync/1.ndjson</tspan></text></g>
 <g class="l77" opacity="0"><text x="16" y="310"><tspan opacity="0.6">4:</tspan><tspan> 25 events, strict 5180e16096a1, causal 48212f683a09</tspan></text></g>
-<g class="l78" opacity="0"><text x="16" y="329"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796374468685/4/sync/1.ndjson</tspan></text></g>
+<g class="l78" opacity="0"><text x="16" y="329"><tspan>  </tspan><tspan opacity="0.6">linking/.proof/variants/bug-lag/replays/sync-1-1796375912878/4/sync/1.ndjson</tspan></text></g>
 <g class="l79" opacity="0"><text x="16" y="348"><tspan fill="#5fd38d">✔ </tspan><tspan font-weight="bold">sync</tspan><tspan> seed 1: 1 distinct strict / 1 distinct causal hashes over 5 run(s)</tspan></text></g>
 <g class="l80" opacity="0"><rect x="10" y="369" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="369" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="386">→ One distinct hash over five runs: deterministic, so it can be fixed and checked.</text></g>
 <g class="l81" opacity="0"><text class="cap" x="26" y="55">proof events queries a trace by type, actor or regular expression.</text><text class="cap" x="26" y="76">Everything that happened to message m0:</text></g>

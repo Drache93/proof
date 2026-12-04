@@ -1,1 +1,12 @@
-{ "command": "node scenarios/{scenario}.js" }
+{
+  "command": "node scenarios/{scenario}.js",
+  "builds": {
+    "previous": { "ref": "HEAD~1" }
+  },
+  "lanes": {
+    "mixed": { "builds": { "OLD": "previous" }, "scenarios": ["compat"], "seeds": 5 }
+  },
+  "ci": {
+    "pr": { "lanes": ["lint", "after", "before", "bugs", "mixed"], "base": "HEAD~1", "seeds": 10 }
+  }
+}

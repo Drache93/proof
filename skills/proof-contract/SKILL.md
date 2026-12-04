@@ -115,6 +115,8 @@ Fields:
 - `seeds`: more for anything racy (30–50), fewer for plain behaviour (1–20).
 - `blocked on` / `assumes`: see open questions.
 - `relies on`: rules in this part (`ID`) or another part (`part/ID`) whose guarantee this rule builds on.
+- `lane`: the lane the rule is judged on, when it isn't `after` (the code as it is). Lanes are defined in the repo's `proof/proof.json` (see proof's `docs/spec.md`, "Lanes, builds and ci"): a `mixed` lane gets an older build of the repo as `PROOF_BUILD_OLD`, an `e2e` lane runs the real app in a sandbox and takes screenshots. A rule is judged only on its lanes' traces, so say which: an invariant that must hold everywhere can list several (`- lane: after, mixed`). Read the lanes the repo has before naming one; `proof lint` errors on a lane that isn't defined, or a scenario the lane doesn't run. Don't name `before` or `bugs`: those run every after rule against other code.
+- `shots`: for a human rule about something seen (labels, wording, layout), the screenshots a reviewer should look at, by step name: `- shots: login, settings`. They come from a lane with `"shots": true`, where the e2e scenario saves `<step>.png` into `PROOF_SHOTS_DIR`. The manifest links each one next to the rule.
 - `guard`: for a rule about behaviour that exists today and must not break (the guards of an amendment), say what it guards: `- guard: replies already go to the device the chat is open on`. `proof prove --base <ref>` runs the contract against the code before the change and expects every guard met there, and every other rule not met: a rule that isn't a guard and passes before the change tests nothing the change adds. So a guard's scenario must work on the old code: don't put a guard only on a scenario that calls the feature's new API.
 
 How to write good ones:
@@ -127,7 +129,8 @@ How to write good ones:
 - **Cover the hostile paths**: offline at the moment of the action, restart mid-way, the old device coming back after a switch, a stranger trying it, two devices racing, a message during a run.
 - **Rule sets**: read the repo's `proof/proof.json` and every set it lists (`proof lint` on a part shows them). An `answer` set's rules are each answered by every part with its own version (same ID, its routes, options and decision points), or waived under `## Waivers` with a real reason a reviewer can disagree with. Don't waive fuzz, chaos or option coverage on a part that adds a route or option. An `inherit` set's rules (the repo's own, like "lint passes") join every part as they are: don't copy or redefine them; waive one only with a reason.
 - **Layer rules**: include the rules of the layers the change touches (stable API, storage format) as their own IDs. Read the repo's own rules and decision records first. A rule about the repo rather than a run ("`spec/local` doesn't change", "the generated spec is clean", "cross-version decode passes") is `check: cmd <command>`, using the repo's own commands and tests. A rule that needs a reading of the design is `human`. Agreement between replicas is a `view.settled` rule over every scenario.
-- UI-only behaviour is `human`, with an `applies:` line saying where it lives. Don't pretend a core trace proves a layout.
+- UI-only behaviour is `human`, with an `applies:` line saying where it lives, and `shots:` naming the screenshots that show it, on the e2e lane. Don't pretend a core trace proves a layout.
+- **Mixed versions, for repos with replicated state.** When data written by one version is read by another (a replicated log, a stored format, a protocol between devices that upgrade at different times), write rules for versions meeting, on a `mixed` lane whose build is the last release: a new writer with an old reader, an old writer with a new reader, an upgrade in the middle of a run. The scenario loads the old code from `PROOF_BUILD_OLD` and the new as usual, on the same seed, and the rule checks what they must agree on (every entry the old one wrote is applied once by the new one). If the repo has no such lane yet, say so as an open question rather than dropping the rule.
 
 Check language cheat sheet (full grammar in `docs/spec.md`):
 
@@ -171,7 +174,7 @@ proof lint <feature>                 # from the repo; add --with <other-repo> fo
 proof run <feature>                  # the baseline: expect can't-run for unwritten scenarios
 ```
 
-Once the code is written, `proof prove <feature> --base origin/main` is the check before the PR is done: every rule met, the new rules not met before the change, the guards met, every bug caught.
+Once the code is written, `proof ci --base origin/main` is the check before the PR is done: lint, every rule met on every lane, the new rules not met before the change, the guards met, every bug caught (`proof prove <feature> --base origin/main` is the same for one feature without the other lanes).
 
 `lint` must show no errors: every AC covered, every answer-set rule answered or waived, every check parses, every event declared, every check has a scenario. Warnings for blocked rules are expected until the open questions are answered.
 

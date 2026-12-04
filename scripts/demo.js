@@ -158,11 +158,35 @@ const DEMOS = {
     ]
   },
 
+  ci: {
+    title: 'one command for CI',
+    scenes: [
+      {
+        caption: ['The example\'s proof.json: a build (the commit before the fix), a mixed lane that runs the old', 'and new code side by side, and the pr profile: the stages a pull request must pass.'],
+        note: 'builds, lanes and a ci profile',
+        cmd: 'cat linking/proof.json',
+        callout: 'LINK-04 says "- lane: mixed": it is judged only on that lane\'s runs.'
+      },
+      {
+        caption: ['proof ci runs every stage in order and writes one report: lint, after, before the change,', 'each known bug put back, then the mixed lane with the old build checked out beside the new.'],
+        note: 'every stage, one report',
+        cmd: 'proof ci linking',
+        callout: 'Green. .proof/ci/report.md is the PR\'s evidence, and goes to the GitHub job summary.'
+      },
+      {
+        caption: ['Put the lag bug back in the working tree, and ci stops at the first stage that fails:', 'after. What it would have run next is skipped, and it exits 1.'],
+        note: 'a regression: stop at the first red stage',
+        cmd: 'git apply --directory=linking linking/bugs/lag.patch; proof ci linking',
+        callout: 'LINK-02 not met, with the seed and the event: replay it with proof replay.'
+      }
+    ]
+  },
+
   help: {
     title: 'commands',
     scenes: [
       {
-        caption: ['run, prove and check produce the evidence; bug lists the bugs rules must catch; replay, events,', 'step, diff and hash dig into traces; mcp serves the same tools to a coding agent.'],
+        caption: ['run, prove, ci and check produce the evidence; bug lists the bugs rules must catch; replay, events,', 'step, diff and hash dig into traces; mcp serves the same tools to a coding agent.'],
         note: 'every command',
         cmd: 'proof --help'
       },

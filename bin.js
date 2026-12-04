@@ -100,11 +100,13 @@ function progress(stream) {
   let crashed = 0
   return {
     update(ev) {
-      const where = ev.part ? ev.part + ' · ' : ''
-      if (ev.type === 'command') text = `${where}${ev.id}: ${ev.command}`
+      const where = [ev.stage, ev.target, ev.part].filter(Boolean).join(' · ') + (ev.stage || ev.target || ev.part ? ' · ' : '')
+      if (ev.type === 'stage') text = `${ev.stage}`
+      else if (ev.type === 'lane') text = `${where}getting lane ${ev.lane} ready: builds, sandbox, services`
+      else if (ev.type === 'command') text = `${where}${ev.id}: ${ev.command}`
       else {
         if (ev.type === 'done' && ev.crashed) crashed++
-        text = `${where}${ev.scenario} seed ${ev.seed}/${ev.seeds} · ${ev.done}/${ev.total} runs${crashed ? ` · ${crashed} crashed` : ''}`
+        text = `${where}${ev.scenario}${ev.lane && ev.lane !== 'after' ? '@' + ev.lane : ''} seed ${ev.seed} · ${ev.done}/${ev.total} runs${crashed ? ` · ${crashed} crashed` : ''}`
       }
       draw()
     },
@@ -122,14 +124,17 @@ function seedsOf(seeds) {
 
 async function run({ args, flags }) {
   const asJson = flags.json
-  const opts = { rules: ruleIds(flags), seeds: int(flags.seeds, 'seeds'), mode: flags.mode, rebaseline: !!flags.rebaseline }
+  const opts = { rules: ruleIds(flags), seeds: int(flags.seeds, 'seeds'), mode: flags.mode, rebaseline: !!flags.rebaseline, lane: flags.lane || 'after', fresh: !!flags.fresh }
   const target = proof.runner.resolveTarget(args.case)
   const bugNames = list(flags.bug)
-  if (flags.at || bugNames.length || flags.bugs) return runVariants(target, flags, opts, bugNames)
+  if (flags.at || bugNames.length || flags.bugs) {
+    if (flags.lane && flags.lane !== 'after') throw new Error('--lane: a variant (--at, --bug) runs the after lane')
+    return runVariants(target, flags, opts, bugNames)
+  }
   const live = asJson ? progress({}) : progress(process.stderr)
   opts.onProgress = live.update
   if (target.kind === 'feature') {
-    if (!asJson) process.stdout.write(title('run', s.teal(path.basename(target.dir)), `feature: ${proof.feature.loadFeature(target.dirs || target.dir).parts.map((p) => p.name).join(', ')}`, opts.mode && `${opts.mode} order`))
+    if (!asJson) process.stdout.write(title('run', s.teal(path.basename(target.dir)), `feature: ${proof.feature.loadFeature(target.dirs || target.dir).parts.map((p) => p.name).join(', ')}`, opts.lane !== 'after' && `lane ${opts.lane}`, opts.mode && `${opts.mode} order`))
     let r
     try {
       r = await proof.feature.runFeature(target.dirs || target.dir, opts)
@@ -140,6 +145,7 @@ async function run({ args, flags }) {
       let t = ''
       for (const p of v.manifest.parts) {
         t += '\n' + s.teal(s.bold(p.part)) + '  ' + s.dim(`${p.manifest.contract} · ${p.manifest.mode} order · ${p.manifest.runs} scenario runs`) + '\n'
+        if (p.manifest.unavailable) t += '  ' + s.dim(`⊘ lane ${opts.lane} can't run: ${p.manifest.unavailable}`) + '\n'
         t += ruleTable(p.manifest.rules, { contract: p.manifest.contract })
       }
       t += '\n' + regressions(v.manifest.regressed) + s.counts(v.manifest.counts) + '\n'
@@ -150,10 +156,13 @@ async function run({ args, flags }) {
     process.exitCode = r.manifest.parts.some((p) => p.manifest.rules.some((x) => x.status === 'fail')) || r.manifest.regressed.length ? 1 : 0
     return
   }
+  let elsewhere = []
   if (!asJson) {
-    const c = proof.runner.loadCase(target.dir)
+    const c = proof.runner.loadVariant(target.dir, null, opts.lane)
     const plan = proof.runner.plan(c, opts)
-    process.stdout.write(title('run', s.teal(c.contract.name), `${opts.mode || c.config.mode} order`, seedsOf(plan.seeds), opts.rules && `only ${opts.rules.join(', ')}`))
+    process.stdout.write(title('run', s.teal(c.contract.name), opts.lane !== 'after' && `lane ${opts.lane}`, `${opts.mode || c.config.mode} order`, seedsOf(plan.seeds), opts.rules && `only ${opts.rules.join(', ')}`))
+    // rules judged on other lanes aren't in this run: say where they are
+    elsewhere = [...new Set(c.contract.rules.flatMap((r) => proof.lanes.ofRule(r)).filter((l) => l !== opts.lane))]
   }
   let r
   try {
@@ -164,6 +173,7 @@ async function run({ args, flags }) {
   out(r, asJson, (v) => {
     const m = v.manifest
     return (
+      (m.unavailable ? '\n  ' + s.dim(`⊘ lane ${opts.lane} can't run: ${m.unavailable}`) + '\n' : '') +
       ruleTable(m.rules, { contract: m.contract }) +
       '\n' +
       regressions(m.regressed, m.fixed) +
@@ -174,6 +184,9 @@ async function run({ args, flags }) {
       '\n' +
       s.dim(`traces    ${v.traces}`) +
       '\n' +
+      (m.shots && m.shots.length ? s.dim(`shots     ${m.shots.length}: ${path.dirname(path.dirname(path.dirname(m.shots[0].file)))}`) + '\n' : '') +
+      (v.pinned && v.pinned.length ? s.yellow(`! pinned ${v.pinned.length} failing fresh seed${v.pinned.length === 1 ? '' : 's'} in pinned-seeds.json: commit it`) + '\n' : '') +
+      (elsewhere.length ? s.dim(`other lanes: ${elsewhere.join(', ')} (proof run --lane <name>, or proof ci)`) + '\n' : '') +
       (v.baselined ? s.teal('Saved as the baseline.') + '\n' : '')
     )
   })
@@ -299,6 +312,70 @@ async function prove({ args, flags }) {
   process.exitCode = r.ok ? 0 : 1
 }
 
+const STAGESTYLE = { passed: ['✔', 'green'], failed: ['✘', 'red'], skipped: ['–', 'grey'], 'cant-run': ['⊘', 'dim'], empty: ['–', 'grey'] }
+
+// proof ci: every stage of a profile, one line per stage and target as each finishes, then the verdict
+async function ciCommand({ flags, positionals }) {
+  const asJson = flags.json
+  const opts = { targets: positionals, profile: flags.profile || 'pr', e2e: !!flags.e2e, base: flags.base || null }
+  let plan
+  try {
+    plan = proof.ci.resolve(opts)
+  } catch (err) {
+    if (err.usage) throw err
+    throw Object.assign(err, { usage: true })
+  }
+  const live = asJson ? progress({}) : progress(process.stderr)
+  const w = Math.max(...plan.stages.map((x) => x.length))
+  const tw = Math.max(...plan.targets.map((t) => t.label.length))
+  if (!asJson) {
+    const p = plan.profile
+    process.stdout.write(title('ci', s.teal(p.name), `${plan.targets.length} target${plan.targets.length === 1 ? '' : 's'}`, plan.stages.map((x) => (x === 'before' && plan.base ? `before (${plan.base})` : x)).join(' → '), p.seeds && `≥${p.seeds} seeds`, p.fresh && 'fresh seeds') + '\n')
+  }
+  const pad = 2 + w + 2 + 2 + tw + 2
+  const stageLines = (st) => {
+    const name = st.name.padEnd(w)
+    if (!st.targets.length) {
+      const [sym, color] = STAGESTYLE[st.status]
+      return `  ${s.bold(name)}  ${s[color](sym)} ${s.dim(st.status === 'skipped' ? 'skipped' + (st.note ? ': ' + st.note : '') : st.note || st.status)}\n`
+    }
+    let t = ''
+    st.targets.forEach((r, i) => {
+      const [sym, color] = r.problems.length ? ['✘', 'red'] : r.unavailable || r.cantRun ? ['⊘', 'dim'] : r.none ? ['–', 'grey'] : ['✔', 'green']
+      const detail = r.summary ? r.summary : r.unavailable ? "can't run: " + r.unavailable : s.counts(r.counts || {}) + (r.scenarioRuns ? s.dim(`  (${r.scenarioRuns} scenario runs)`) : '')
+      t += `  ${i ? ' '.repeat(w) : s.bold(name)}  ${s[color](sym)} ${r.target.padEnd(tw)}  ${r.unavailable || r.none ? s.dim(fit(detail, s.columns - pad)) : detail}\n`
+      for (const x of r.problems) for (const l of wrap('✘ ' + x, s.columns - pad, 3)) t += ' '.repeat(pad) + s.red(l) + '\n'
+      for (const x of r.warnings) for (const l of wrap('! ' + x, s.columns - pad, 2)) t += ' '.repeat(pad) + s.yellow(l) + '\n'
+    })
+    return t
+  }
+  let r
+  try {
+    r = await proof.ci.ci(Object.assign({}, opts, {
+      onProgress: live.update,
+      onStage: (st) => {
+        if (asJson) return
+        live.stop()
+        process.stdout.write(stageLines(st))
+      }
+    }))
+  } finally {
+    live.stop()
+  }
+  out(r, asJson, (v) => {
+    let t = '\n'
+    if (v.pinned.length) t += s.yellow(`! pinned ${v.pinned.length} failing fresh seed${v.pinned.length === 1 ? '' : 's'}: commit pinned-seeds.json, and every run after runs them`) + '\n'
+    const ran = v.stages.filter((x) => x.status !== 'skipped').length
+    const skipped = v.stages.filter((x) => x.status === 'skipped' && x.note && /failed$/.test(x.note)).map((x) => x.name)
+    if (v.ok) t += s.green(s.bold('✔ green: ') + `${ran} stage${ran === 1 ? '' : 's'}, ${v.targets.length} target${v.targets.length === 1 ? '' : 's'}, nothing failed`) + (v.warnings.length ? s.yellow(` · ${v.warnings.length} warning${v.warnings.length === 1 ? '' : 's'}`) : '') + '\n'
+    else t += s.red(s.bold(`✘ red: ${v.problems.length} problem${v.problems.length === 1 ? '' : 's'} at ${v.stopped}`) + (skipped.length ? `; skipped ${skipped.join(', ')}` : '')) + '\n'
+    t += s.dim(`report  ${path.relative(process.cwd(), v.files.md) || v.files.md}`) + '\n'
+    if (v.shots.length) t += s.dim(`shots   ${v.shots.length}`) + '\n'
+    return t
+  })
+  process.exitCode = r.ok ? 0 : 1
+}
+
 function bugAdd({ args, flags }) {
   const r = proof.bugs.add(args.case, args.name, { fix: flags.fix, caughtBy: list(flags.caughtBy), base: flags.base })
   out(r, flags.json, (v) => s.green('✔ ') + `added bug ${s.bold(v.name)} to ${v.contract}\n  ${s.dim(v.row)}\n` + v.warnings.map((w) => s.yellow('! ' + w) + '\n').join(''))
@@ -391,19 +468,20 @@ async function replay({ args, flags }) {
   const seed = int(args.seed, 'seed')
   let r
   if (flags.at && flags.bug) throw new Error('--at and --bug are different variants: give one or the other')
+  if ((flags.at || flags.bug) && flags.lane && flags.lane !== 'after') throw new Error('--lane: a variant (--at, --bug) runs the after lane')
   if (flags.at || flags.bug) {
     const dir = proof.runner.resolveCase(args.case)
     const spec = flags.at ? { at: flags.at } : { bug: proof.variant.findBugs(proof.variant.partsOf({ kind: 'case', dir }), [flags.bug], false)[0].bug }
     r = await proof.variant.replayVariant(dir, spec, args.scenario, seed, { times })
-  } else r = await proof.runner.replay(args.case, args.scenario, seed, { times })
+  } else r = await proof.runner.replay(args.case, args.scenario, seed, { times, lane: flags.lane || null })
   out(r, flags.json, (v) => {
     const crashes = v.runs.filter((x) => x.crashed).length
     const same = v.distinctStrict === 1
     return (
-      v.runs.map((x, i) => `${s.dim(String(i) + ':')} ${x.events} events, strict ${x.strict.slice(0, 12)}, causal ${x.causal.slice(0, 12)}${x.crashed ? s.red(' CRASHED: ' + x.crashed.split('\n')[0]) : ''}\n  ${s.dim(x.file)}`).join('\n') +
+      v.runs.map((x, i) => `${s.dim(String(i) + ':')} ${x.events} events, strict ${x.strict.slice(0, 12)}, causal ${x.causal.slice(0, 12)}${x.crashed ? s.red(' CRASHED: ' + x.crashed.split('\n')[0]) : ''}${x.skipped ? s.dim(" can't run here (exit 77): " + x.skipped) : ''}\n  ${s.dim(x.file)}`).join('\n') +
       '\n' +
       (same ? s.green('✔ ') : s.yellow('? ')) +
-      `${s.bold(v.scenario)} seed ${v.seed}: ${v.distinctStrict} distinct strict / ${v.distinctCausal} distinct causal hashes over ${v.times} run(s)${crashes ? s.red(`, ${crashes} crashed`) : ''}\n`
+      `${s.bold(v.scenario)}${v.lane && v.lane !== 'after' ? '@' + v.lane : ''} seed ${v.seed}: ${v.distinctStrict} distinct strict / ${v.distinctCausal} distinct causal hashes over ${v.times} run(s)${crashes ? s.red(`, ${crashes} crashed`) : ''}\n`
     )
   })
 }
@@ -474,6 +552,8 @@ const commands = [
     flag('--at <ref>', "Run the code as of <ref> (a commit, branch or tag) with the current contract and scenarios"),
     flag('--bug <name>', 'Put a bug from the ## Bugs table back into the code and run with it; repeatable').multiple(),
     flag('--bugs', 'Run once with each bug in the ## Bugs table put back'),
+    flag('--lane <name>', 'Run the rules on this lane (default after): a lane from proof.json'),
+    flag('--fresh', 'Random seeds instead of 1..n; a failing one is pinned in pinned-seeds.json'),
     json(),
     run
   ),
@@ -490,6 +570,20 @@ const commands = [
     mode(),
     json(),
     prove
+  ),
+  command(
+    'ci',
+    summary('Every check a PR or a nightly run needs, as one command with one report'),
+    description(
+      'Runs a profile\'s stages in order, stopping at the first that fails:\n  lint → after → before → bugs → its other lanes → e2e lanes\nProfiles are under "ci" in proof/proof.json; without one, pr is lint, after, before\n(when the base exists) and bugs, and nightly is after with 50 fresh seeds.\nNo target runs every case and feature found. Writes .proof/ci/report.md and\nreport.json, and appends the report to $GITHUB_STEP_SUMMARY when set.\nExits 0 green, 1 when a rule isn\'t met, regressed, a guard broke or a bug was\nmissed, 2 for a usage or config error.'
+    ),
+    arg('[target]', 'Feature, part or case; give as many as you like (default: every one found)'),
+    sloppy({ args: true }),
+    flag('--profile <name>', 'The profile: pr (default), nightly, or one from proof.json'),
+    flag('--e2e', 'Add every e2e lane: lanes with shots, a sandbox, or "e2e": true'),
+    flag('--base <ref>', 'The code before the change, for the before stage (e.g. origin/main)'),
+    json(),
+    ciCommand
   ),
   command(
     'bug',
@@ -544,6 +638,7 @@ const commands = [
     flag('--times <n>', 'Run it this many times (default 1)'),
     flag('--at <ref>', 'Replay it on the code as of <ref>'),
     flag('--bug <name>', 'Replay it with a bug from the ## Bugs table put back'),
+    flag('--lane <name>', 'Replay it on this lane (or give the scenario as <scenario>@<lane>)'),
     json(),
     replay
   ),
