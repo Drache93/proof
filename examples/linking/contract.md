@@ -41,8 +41,18 @@ forall msg.sent {id: $id}:
   once msg.applied {id: $id}
 ```
 
-### LINK-03: The link feels instant
-- proof: human
+### LINK-03: A restarted mac asks once for what it hasn't saved
+- proof: internals, determinism
+- guard: the mac asked for what it lacked after a restart before this change too, and still must
+- scenario: sync
+- seeds: 30
+
+This rule began as "the link feels instant", with `- proof: human`: a gap, which proof reports as not met until it has a check. It was closed by naming what the feeling rests on, an event the code emits.
+
+```ruby check
+forall fault.restart {device: mac}:
+  once sync.requested on mac
+```
 
 ### LINK-04: The last version and this one apply the same messages
 - proof: determinism

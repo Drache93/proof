@@ -29,7 +29,7 @@ A pull request says *"handles reconnects"*, *"applies each message once"*, *"fix
 - 🎲 **Distributed bugs are flaky.** A drop or a restart at the wrong moment fails one run in thirty, and nobody can make it fail again.
 - 📝 **The requirements drift.** What was agreed lives in an issue; what was tested lives in the code; nothing joins them.
 
-proof joins them. The rules are written first, as a markdown **contract**. Each rule is checked against the **event traces** of seeded scenario runs, or by a command, by path coverage, or by a human reviewer. The result is a **manifest** the PR carries: which rules are met, which aren't (with the seed and the event that broke them), and which no run could prove.
+proof joins them. The rules are written first, as a markdown **contract**. Each rule is checked against the **event traces** of seeded scenario runs, or by a command, or by path coverage. A rule nothing checks yet is a **gap**, reported as not met until its check is written. The result is a **manifest** the PR carries: which rules are met, which aren't (with the seed and the event that broke them), and which no run could prove.
 
 It's the sibling of [bugbear](https://github.com/Drache93/bugbear): **proof says what broke, bugbear shows why.**
 
@@ -72,10 +72,10 @@ forall msg.sent {id: $id}:
 ````
 
 - **The heading is the claim.** `LINK-02` is the ID the manifest, the PR and the review all use.
-- **The fields say how it's proven:** by the `sync` scenario, over 30 seeds. `proof:` names the kind of evidence (`determinism`, `internals`, `real-run` or `human`).
+- **The fields say how it's proven:** by the `sync` scenario, over 30 seeds. `proof:` names the kind of evidence (`determinism`, `internals` or `real-run`; `human` marks a rule with no check yet, a gap).
 - **The check is a few lines over events:** for every `msg.sent`, bind `$id`, and require exactly one `msg.applied` with that id. If no `msg.sent` ever happens, the rule is *can't run*, not met: **a rule never passes vacuously.**
 
-The check language is deliberately small: `expect`, `once`, `never`, `never … until`, `before` and `count`, under `forall … where` scopes. Rules can instead be a command (`check: cmd`), path coverage (`check: paths`), a chaos run (`check: chaos`), or a human judgement (`proof: human`). See [docs/spec.md](docs/spec.md#3-rules).
+The check language is deliberately small: `expect`, `once`, `never`, `never … until`, `before` and `count`, under `forall … where` scopes. Rules can instead be a command (`check: cmd`), path coverage (`check: paths`), or a chaos run (`check: chaos`). A rule written as `proof: human` with no check is a **gap**: it counts as not met, and closes when its check is written. See [docs/spec.md](docs/spec.md#3-rules).
 
 ## Scenarios, traces and rules: why this proves more than a test
 
@@ -149,7 +149,7 @@ A feature usually has scenarios at more than one level, and the same contract ju
 | ❌ **not met** | `✘` | A seed broke it; the manifest names the seed, the clause and the first event that broke it |
 | ⚠️ **unproven** | `?` | In a real run, the order of two events couldn't be established, so it's neither met nor not met |
 | ⛔ **can't run** | `⊘` | The scenario is missing, or the run gave the rule nothing to check (no vacuous passes) |
-| 👀 **human** | `◉` | Not mechanical: a reviewer has to look |
+| 🚧 **gap** | `○` | The rule has no check (`proof: human`), so nothing proves it: counted as not met, and it fails `proof ci`. Close it by writing a check: a check block over events, a `check: cmd`, or a check on screenshots or e2e evidence |
 | ➖ **waived** | `–` | Waived in the contract, with a reason a reviewer can disagree with |
 
 Here is the manifest from the run above, as GitHub renders it in a PR:
@@ -162,9 +162,11 @@ Here is the manifest from the run above, as GitHub renders it in a PR:
 > | --- | --- | --- |
 > | LINK-01 A dropped connection is handled, closed once, and then left alone | ✅ met | 10 runs |
 > | LINK-02 Every message is applied exactly once, even across a restart | ❌ not met | 9 failing: sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching, expected == 1, msg.applied on mac (event 8) |
-> | LINK-03 The link feels instant | 👀 human | needs a reviewer |
+> | LINK-03 A restarted mac asks once for what it hasn't saved | ✅ met | 10 runs |
 >
-> ✅ 1 met, ❌ 1 not met, 👀 1 human
+> ✅ 2 met, ❌ 1 not met
+
+**A gap is not a pass.** A rule only a person could judge is a gap in the contract, not a judgement call to tick: name what the judgement rests on (an event, a command's exit code, what a screenshot shows) and check that. The example's `LINK-03` began as "the link feels instant", `proof: human`, and was closed as a check that a restarted mac asks once for what it hasn't saved.
 
 A met rule is evidence from the runs proof made, not a guarantee: it says the rule held on those seeds, in those scenarios. A run compared with its baseline also calls out, at the top, every rule that was met then and isn't now.
 
@@ -254,7 +256,7 @@ It's one model: **rules × lanes × builds.** A **build** is a named version of 
 }
 ```
 
-A lane that can't run here (no tag to build, no bubblewrap, a scenario that exits 77) says so as *can't run*, with the reason, and doesn't fail the PR. A nightly run with fresh random seeds pins any seed that fails in `pinned-seeds.json`, and every run after runs it too. Exit codes: 0 green, 1 a rule not met, regressed, a guard broken or a bug missed, 2 a usage or config error.
+A lane that can't run here (no tag to build, no bubblewrap, a scenario that exits 77) says so as *can't run*, with the reason, and doesn't fail the PR. A **gap** does: a rule with no check fails the stage of its lane (after, by default), and the verdict counts gaps apart from failures (`✘ red: 1 problem, 2 gaps at after`). Scenarios and `check: cmd` rules get `PROOF_BASE`, the ref the run compares against (`--base`, the profile's `base`, else `origin/HEAD`), so a repo rule like `git log ${PROOF_BASE:-origin/main}..HEAD` judges a stacked PR against the branch below it. A nightly run with fresh random seeds pins any seed that fails in `pinned-seeds.json`, and every run after runs it too. Exit codes: 0 green, 1 a rule not met or a gap, regressed, a guard broken or a bug missed, 2 a usage or config error.
 
 <img src="docs/demo-ci.svg" alt="A recorded terminal session: the example's proof.json with a build, a mixed lane and a pr profile; proof ci runs lint, after, before, bugs and mixed, each stage green, and writes .proof/ci/report.md; then the lag bug is put back and proof ci stops at after with LINK-02 not met, skipping the rest" width="900">
 
@@ -308,8 +310,8 @@ claude mcp add proof -- node /path/to/proof/bin.js mcp
 
 | Tool | Does |
 | :-- | :-- |
-| `proof_lint` | Check a contract before any code: syntax, scenarios, acceptance criteria no rule covers, unused events |
-| `proof_run` | Run the scenarios, check every rule, write the manifest, return each failure with its seed; with `at` or `bug`, as a variant |
+| `proof_lint` | Check a contract before any code: syntax, scenarios, acceptance criteria no rule covers, unused events, gaps (errors with `strict`) |
+| `proof_run` | Run the scenarios, check every rule, write the manifest, return each failure with its seed and each gap; with `at` or `bug`, as a variant |
 | `proof_ci` | The green that counts: lint, after, before, bugs and every lane of a ci profile, one report, screenshot paths |
 | `proof_prove` | After, before and every known bug: show the rules catch what they claim |
 | `proof_bug_add` · `proof_bug_save` | Add a bug to the contract: a fix commit, or a patch on the `proof-bugs` branch |
@@ -321,7 +323,7 @@ claude mcp add proof -- node /path/to/proof/bin.js mcp
 The server's instructions give the agent a workflow:
 
 1. **Contract first.** The [`proof-contract` skill](skills/proof-contract/SKILL.md) takes a feature or issue to `requirements.md` and a reviewed `contract.md`, linted, before any code. Install it with `ln -s /path/to/proof/skills/proof-contract ~/.claude/skills/`.
-2. **Then code.** `proof_run` before writing code, to save a baseline (for a new feature most rules start not met or can't run), then work until it's green. *Can't run* is not a pass. When a rule fails, `proof_replay` its seed, `proof_step` to the failing event, and find out why with bugbear. Fix the code, not the check: a wrong rule is a contract change for a human to review.
+2. **Then code.** `proof_run` before writing code, to save a baseline (for a new feature most rules start not met or can't run), then work until it's green. *Can't run* is not a pass, and neither is a gap: a rule the agent can't check yet is reported, with the check it proposes, never marked human and left. When a rule fails, `proof_replay` its seed, `proof_step` to the failing event, and find out why with bugbear. Fix the code, not the check: a wrong rule is a contract change for a human to review.
 3. **Then evidence.** When the agent fixes a bug a rule should have caught, it adds it under `## Bugs` (`proof_bug_add`). Before calling the PR done, `proof_ci` against the branch it targets: every rule met on every lane, new rules not met before the change, every bug caught. Paste the report, look at its screenshots, and explain every rule that was met before and isn't now.
 
 ## Rule sets, and features across repos

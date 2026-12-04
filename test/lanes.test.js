@@ -123,7 +123,7 @@ test('sandbox, dummy network: the internet is unreachable, loopback and the serv
   t.alike(r.manifest.shots.map((s) => [s.scenario, s.seed, s.name]), [['probe', 1, 'login']])
   t.ok(fs.existsSync(r.manifest.shots[0].file))
   t.ok(/^\| L-06 .*\[login\]\(runs\/[^)]+\/shots\/probe\/1\/login\.png\) \|$/m.test(r.markdown))
-  t.ok(/^\| L-08 .* 👀 human \| needs a reviewer · shots: \[login\]\([^)]+\), settings \(not taken\) \|$/m.test(r.markdown))
+  t.ok(/^\| L-08 .* 🚧 gap \| no check: write one .* · shots: \[login\]\([^)]+\), settings \(not taken\) \|$/m.test(r.markdown), 'a gap still links the shots its check would judge')
   t.ok(/^### Screenshots$/m.test(r.markdown))
   t.ok(/^\| probe \| 1 \| login \| !\[login\]\(runs\/.+\/login\.png\) \|$/m.test(r.markdown))
 })

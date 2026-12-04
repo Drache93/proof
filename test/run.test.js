@@ -23,7 +23,7 @@ function status(m) {
 test('fixed: met; the first run becomes the baseline', async (t) => {
   const dir = copyCase(t)
   const r = await runner.run(dir, { seeds: 10 })
-  t.alike(status(r.manifest), { 'LINK-01': 'pass', 'LINK-02': 'pass', 'LINK-03': 'human' })
+  t.alike(status(r.manifest), { 'LINK-01': 'pass', 'LINK-02': 'pass', 'LINK-03': 'pass' })
   t.is(r.baselined, true)
   t.ok(fs.existsSync(path.join(dir, '.proof', 'manifest.md')))
 

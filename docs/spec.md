@@ -79,12 +79,12 @@ forall run.queued {run: $r, device: $d} where device.offline {device: $d}:
 ````
 
 - The fence is ```` ```ruby check ```` (or plain ```` ```check ````). GitHub picks the highlighter from the first word, and Ruby's highlighter suits the syntax: `key:` comes out like a symbol, `$var` like a global, and `#` starts a comment. proof only looks for the word `check`.
-- `proof` is one or more of `determinism`, `internals`, `real-run` or `human`. A `human` rule has no check block and appears in the manifest as judgement.
+- `proof` is one or more of `determinism`, `internals`, `real-run` or `human`. A `human` rule with no check is a **gap** in the contract: it is reported as not met (see [Results](#results)) until its check is written. A rule needing a person's eyes is closed by naming what they'd look for and checking that: an event, a command's exit code, a check on screenshots or e2e evidence. A `human` rule that does have a check is checked like any other.
 - `guard: <what it guards>` marks a rule about behaviour that existed before the change and must not break. `proof prove --base` expects a guard to be met before the change as well as after, and every other rule not to be (see [Bugs and variants](#3c-bugs-and-variants)).
 - `lane: <name>[, <name>]` names the lanes the rule is judged on (see [Lanes](#3d-lanes-builds-and-ci)); the default is `after`, the code as it is. A rule is judged only on traces from its lanes, once per lane.
-- `shots: <name>[, <name>]` names screenshots a reviewer should look at, taken by a lane with `"shots": true`; the manifest links them next to the rule. Mostly for human rules: "the login screen reads well" with `- shots: login`.
+- `shots: <name>[, <name>]` names screenshots, taken by a lane with `"shots": true`; the manifest links them next to the rule, met, not met or a gap. A rule about what's seen ("the login screen shows the error") names its shots and checks them with a `check: cmd` or `check: js` over the files, or checks the e2e events behind them.
 - `check: js <file>` instead of a check block is the escape hatch: a JS function that gets each trace's events and returns `{ result, reason }`. The manifest marks it as custom, because the protections below (no vacuous passes, unproven ordering) can't apply to it.
-- `check: cmd <command>` is for a rule about the repo, not a run: `git diff --quiet origin/main -- spec/local` for "storage doesn't change", or an existing test file. It runs once in the case's `cwd`, needs no scenario, and exit 0 is met. Its output's last lines are the evidence when it fails.
+- `check: cmd <command>` is for a rule about the repo, not a run: `git diff --quiet origin/main -- spec/local` for "storage doesn't change", or an existing test file. It runs once in the case's `cwd`, needs no scenario, and exit 0 is met. Its output's last lines are the evidence when it fails. It gets **`PROOF_BASE`**, the ref the run compares against: `--base` (`proof prove`, `proof ci`), else the ci profile's `base`, else `$PROOF_BASE` from the environment, else `origin/HEAD` when the repo has it, else unset. Scenarios get it too. Write repo rules against it, `git log ${PROOF_BASE:-origin/main}..HEAD`, so a stacked PR is judged against the branch below it rather than main.
 - `check: paths <event>` with a ```` ```text paths ```` block is path coverage across every run of the rule's scenarios. The code reports each branch it takes as `<event> {point, path}`. Every listed `point/path` must be taken somewhere, and a taken path the list doesn't have fails too, so a new branch can't land unnoticed.
 - `check: chaos` is met once every scenario has also run as `<scenario>~chaos`: `"chaos": true` in `proof.json` runs each one again with `PROOF_CHAOS=1`, and the world injects faults it reports as `fault.*` events. Every rule on a scenario checks its chaos runs too.
 
@@ -163,7 +163,7 @@ forall peer.dropped {peer: $p}:
     never * {peer: $p}
 ```
 
-"Applied exactly once" is `once feed.applied {entry: $e}` under a `forall` on the entry. The language is meant to stay this small: a rule it can't express should be split, or is a human rule.
+"Applied exactly once" is `once feed.applied {entry: $e}` under a `forall` on the entry. The language is meant to stay this small: a rule it can't express should be split, checked with `check: cmd` or `check: js`, or stays a gap until it can be.
 
 ### Results
 
@@ -175,7 +175,7 @@ Each rule gets one result per run:
 | `fail` | At least one seed breaks a clause. The result gives the seed, the clause, and the first event that breaks it (or the end of the trace for `expect`/`once`) |
 | `unproven` | Real-run ordering couldn't be established (see section 2) |
 | `cant-run` | The scenario doesn't exist, or the run is vacuous (below) |
-| `human` | Not mechanical; needs a reviewer's tick |
+| `gap` | The rule has no check (`proof: human`): nothing proves it. Counted as not met: `proof run` exits 1, `proof prove` fails, and `proof ci` fails the stage of the rule's lane, counting gaps apart from failures. The evidence is "no check: write one (a \`\`\`ruby check\`\`\` over trace events, a \`check: cmd\`, or a check on screenshots/e2e evidence)". Lint warns about each gap, and errors with `--strict` |
 
 **No vacuous passes.** A rule is `cant-run`, not `pass`, when its `forall` anchor never matched, or when an event it checks the *absence* of (`never P`, `count P <= n`, the Q in `P before Q`) was never emitted in any run. Without this, a missing event would make `never X` pass for free. An event missing from `expect` or `once` is different: that clause fails, and the failure is the evidence.
 
@@ -225,7 +225,7 @@ A `ref` or file patch's paths are relative to the part's `cwd` (normally the rep
 
 **Squash merges.** A fix commit on a PR branch disappears when the PR is squash-merged. Name the commit on the main line: `proof bug add` warns when the sha isn't reachable from `--base` (or `origin/HEAD`), and lint warns for a sha that isn't, or that this clone doesn't have.
 
-**Lint** (`proof lint`): a bug listed twice, a Caught-by ID that isn't a rule (or is a human rule), a missing patch file, a patch file over 64 KB, a source that isn't one of the above, and a `wrn` source are errors. A patch file in the repo, an unreachable or missing fix commit, and an unavailable `ref` are warnings.
+**Lint** (`proof lint`): a bug listed twice, a Caught-by ID that isn't a rule (or is a gap), a missing patch file, a patch file over 64 KB, a source that isn't one of the above, and a `wrn` source are errors. A patch file in the repo, an unreachable or missing fix commit, and an unavailable `ref` are warnings.
 
 ### Writing entries
 
@@ -367,12 +367,12 @@ lint → after → before → bugs → the profile's other lanes, in its order �
 | Stage | Fails when |
 |---|---|
 | lint | a contract has a lint error (lanes included) |
-| after | a rule on the after lane isn't met (can't run counts, as in prove, except a scenario that exits 77), or a rule regressed from the baseline |
+| after | a rule on the after lane isn't met or is a gap (can't run counts, as in prove, except a scenario that exits 77), or a rule regressed from the baseline |
 | before | a guard isn't met before the change, or a rule was met before and isn't now; a rule met before too, or one whose lane can't run at the base, is a warning. Rules on the after lane and on the profile's other lanes are judged, each on its lane |
 | bugs | a bug is missed; stale, unavailable and can't-run bugs are warnings. Each bug runs on every lane its catching rules are on, whether or not the profile runs that lane as a stage |
-| a lane | a rule on it isn't met. A lane that can't run here (no build, no sandbox, exit 77) is a warning, not a failure |
+| a lane | a rule on it isn't met or is a gap. A lane that can't run here (no build, no sandbox, exit 77) is a warning, not a failure; a gap on it still fails |
 
-Outputs: `.proof/ci/report.md` (one report: a stage table per target, the problems and warnings, then per target each lane's rule table, before and bugs sections, builds, fresh seeds and screenshots), `.proof/ci/report.json`, and when `GITHUB_STEP_SUMMARY` is set, report.md appended to it. Each lane's own manifest is written as usual. **Exit codes:** 0 green; 1 a rule not met, a regression, a missed bug or a broken guard; 2 a usage or config error (an unknown profile or lane, a base that isn't there, a bad `proof.json`).
+Outputs: `.proof/ci/report.md` (one report: a stage table per target, the problems and warnings, then per target each lane's rule table, before and bugs sections, builds, fresh seeds and screenshots), `.proof/ci/report.json`, and when `GITHUB_STEP_SUMMARY` is set, report.md appended to it. Each lane's own manifest is written as usual. A gap fails the stage of its lane like a rule not met; the verdict counts the two apart (`✘ red: 1 problem, 2 gaps at after`, and `gaps` in report.json). **Exit codes:** 0 green; 1 a rule not met, a gap, a regression, a missed bug or a broken guard; 2 a usage or config error (an unknown profile or lane, a base that isn't there, a bad `proof.json`).
 
 ### A CI recipe
 
@@ -431,7 +431,7 @@ A scenario is any command that drives the real code under test and writes a trac
 }
 ```
 
-- The runner starts the command once per seed, with `PROOF_SCENARIO`, `PROOF_SEED` and `PROOF_TRACE` (the file to write) in the environment, and `{scenario}`, `{seed}` and `{trace}` replaced in the command. A scenario that exits non-zero or times out fails every rule that uses it, with its last error line as the evidence.
+- The runner starts the command once per seed, with `PROOF_SCENARIO`, `PROOF_SEED`, `PROOF_TRACE` (the file to write) and, when known, `PROOF_BASE` (the ref the run compares against; see `check: cmd`) in the environment, and `{scenario}`, `{seed}` and `{trace}` replaced in the command. A scenario that exits non-zero or times out fails every rule that uses it, with its last error line as the evidence.
 - **Exit 77 means "can't run here".** A scenario that needs something the machine doesn't have (a build, a tool, a device) exits with 77 and says why on its last line of output, e.g. `PROOF_BUILD_OLD is not set`. Its rules come back can't run with that line as the reason: not met, not failed. It's the convention test runners like automake use for "skipped".
 - The scenarios live with the code they drive (for example under its `test/proof/`), because they use its test helpers. The case only points at them.
 - Node scenarios can use `require(process.env.PROOF_LIB + '/scenario')`, which attaches a file sink and gives a seeded `rng` and the `sim` actor. A Bare scenario attaches its own sink with `trace.attach()`.
@@ -451,10 +451,10 @@ Contracts: myapp-core@0, jobs-offline-core@0 · proof 0.1 · trace v1
 |---|---|---|
 | JOB-04 choice is per device, not synced | ✅ met | 50 seeds, causal hash 3e1a… |
 | JOB-07 offline target waits | ❌ not met | seed 12: run.started on phone before device.online (event 31) |
-| JOB-01 picker sits below composer | 👀 human | — |
+| JOB-01 picker sits below composer | 🚧 gap | no check: write one (…) |
 ```
 
-The Status column carries an emoji GitHub renders beside the label: ✅ met, ❌ not met, ⚠️ unproven, ⛔ can't run, 👀 human, ➖ waived. The counts line under the table uses them too.
+The Status column carries an emoji GitHub renders beside the label: ✅ met, ❌ not met, ⚠️ unproven, ⛔ can't run, 🚧 gap, ➖ waived. The counts line under the table uses them too.
 
 A second run is compared with the first: a rule that was met and now isn't gets called out at the top. That's "turn red to green without turning anything green red".
 
@@ -486,7 +486,7 @@ A second run is compared with the first: a rule that was met and now isn't gets 
 | Command line | MCP tool | Does |
 |---|---|---|
 | `proof cases` | `proof_cases` | Lists cases and features, and the counts of each one's last run |
-| `proof run <case> [--rule ID,ID] [--seeds n] [--mode strict\|causal] [--rebaseline]` | `proof_run` | Runs scenarios and checks, writes the manifest, returns the summary and every failure with its seed. Exits 1 when a rule is not met or regressed |
+| `proof run <case> [--rule ID,ID] [--seeds n] [--mode strict\|causal] [--rebaseline]` | `proof_run` | Runs scenarios and checks, writes the manifest, returns the summary and every failure with its seed, and every gap. Exits 1 when a rule is not met, is a gap, or regressed |
 | `proof run <case> --at <ref> \| --bug <name> (repeatable) \| --bugs` | `proof_run` with `at`, `bug`, `bugs` | Runs a variant: the code as of `<ref>` with the current contract, or with a bug from `## Bugs` put back. Prints each variant's rules and, for a bug, caught or missed. Exits 1 when a rule is not met or a bug is stale or unavailable |
 | `proof run <case> --lane <name> [--fresh]` | `proof_run` with `lane`, `fresh` | Runs the rules on one lane (see [Lanes](#lanes)): its builds, services, sandbox and shots. Its manifest goes under `.proof/lanes/<lane>/`. A lane that can't run here makes its rules can't run, not failed |
 | `proof ci [<target>...] [--profile <name>] [--e2e] [--base <ref>]` | `proof_ci` | Every stage of a profile in order, stopping at the first that fails; one report (see [proof ci](#proof-ci)). Exits 0 green, 1 red, 2 usage or config error |
@@ -495,7 +495,7 @@ A second run is compared with the first: a rule that was met and now isn't gets 
 | `proof bug save <case> <name> --from <patch> \| --staged \| --diff <ref> [--caught-by] [--ref <branch>]` | `proof_bug_save` | Saves the patch to the `proof-bugs` branch and adds a `ref <name>` row |
 | `proof check <case\|contract.md> <trace...> [--rule ID] [--mode]` | `proof_check` | Checks rules against existing traces, for example from a real run |
 | `proof replay <case> <scenario>[@<lane>] <seed> [--times n] [--at <ref> \| --bug <name> \| --lane <name>]` | `proof_replay` | Reruns one seed and returns its trace path and hashes; with `--at` or `--bug`, in that variant; on a lane, with its builds, services and sandbox |
-| `proof lint <case\|feature\|contract.md>` | `proof_lint` | Parses a contract and lists its rules, errors and warnings. Exits 1 on an error |
+| `proof lint <case\|feature\|contract.md> [--strict]` | `proof_lint` | Parses a contract and lists its rules, errors and warnings: a gap is a warning, an error with `--strict`. Exits 1 on an error |
 | `proof step <trace> <n> [--before k --after k]` | `proof_step` | Events around step n. With a `state` reducer declared in the contract, also the state at that step |
 | `proof diff <a> <b> [--causal] [--contract <case>]` | `proof_diff` | The first event where two traces differ, per actor in causal mode. Exits 1 when they differ |
 | `proof events <trace> [--type --actor --grep --limit]` | `proof_events` | Queries a trace, in the same shape as `bugbear query` |
@@ -507,14 +507,16 @@ The parser is [paparam](https://github.com/holepunchto/paparam), proof's only de
 - **Help everywhere.** `proof --help`, `proof <command> --help` (or `-h`) and `proof help <command>` print the command's arguments and flags. `proof help --json` prints them all as JSON.
 - **Strict flags.** An unknown flag, a missing argument or a bad `--mode` exits 2 with one line on stderr and the command's usage. `--rules` is accepted as an alias of `--rule`, and either may be repeated.
 - **`--json`** on every command but `mcp` prints the result as JSON: never coloured, never mixed with progress, the same bytes whatever the terminal.
-- **Human output** uses symbols and colour: ✔ met (green), ✘ not met (red), ? unproven (yellow), ⊘ can't run (dim), ◉ human (blue), – waived (grey), with the contract name and headings in teal. `proof run` prints a header (contract, order, scenarios and seeds), then the rule table grouped as the part's own rules, then one group per rule set (`inherit · <set>` for the rules it inherits, `answer · <set>` for its own rules answering a set), then waivers, with the evidence under each rule not met, unproven, can't run or waived; then the rules that regressed since the baseline, in red, the counts, and the manifest path.
+- **Human output** uses symbols and colour: ✔ met (green), ✘ not met (red), ? unproven (yellow), ⊘ can't run (dim), ○ gap (red), – waived (grey), with the contract name and headings in teal. `proof run` prints a header (contract, order, scenarios and seeds), then the rule table grouped as the part's own rules, then one group per rule set (`inherit · <set>` for the rules it inherits, `answer · <set>` for its own rules answering a set), then waivers, with the evidence under each rule not met, a gap, unproven, can't run or waived; then the rules that regressed since the baseline, in red, the counts, and the manifest path.
 - **Terminals only.** Colour is on when stdout is a terminal. `NO_COLOR` (any value) turns it off and wins over everything; otherwise `FORCE_COLOR=1` turns it on and `FORCE_COLOR=0` off. Truecolor is used when `COLORTERM` is `truecolor` or `24bit`, else 256 colours. The symbols stay when colour is off. On a terminal, `proof run` shows one updating progress line on stderr (part, scenario, seed, runs done) and clears it before the results; long titles are cut and evidence wrapped to the terminal's width. Piped output is never cut.
 
 What the MCP instructions tell agents:
 1. When starting work on an issue that has a case: `proof_run` first and keep the manifest as the baseline.
 2. When a rule fails: `proof_replay` the seed, then debug with bugbear. Don't edit the check to make it pass. A wrong rule is a contract amendment for a human to review.
-3. When fixing a bug a rule should have caught: add it under `## Bugs` with `proof_bug_add` (the fix's commit on the main line), or `proof_bug_save` for a bug that isn't one commit's reverse. Never commit patch files to main. If no rule catches it, propose one.
-4. Before declaring a PR done: `proof_ci`, the green that counts (`proof_prove` is the same for one case without the other lanes), with `base` set to the branch the PR targets. Paste the report, look at every screenshot it lists, and explain every rule that was met before and isn't now, and every warning.
+3. A gap (a rule with no check) is not met, and `proof_ci` fails on it. Close it by proposing its check; never mark a rule `human` to move on.
+4. Scenarios and `check: cmd` rules get `PROOF_BASE`: write repo rules against `${PROOF_BASE:-origin/main}`, so a stacked PR is judged against the branch below it.
+5. When fixing a bug a rule should have caught: add it under `## Bugs` with `proof_bug_add` (the fix's commit on the main line), or `proof_bug_save` for a bug that isn't one commit's reverse. Never commit patch files to main. If no rule catches it, propose one.
+6. Before declaring a PR done: `proof_ci`, the green that counts (`proof_prove` is the same for one case without the other lanes), with `base` set to the branch the PR targets. Paste the report, look at every screenshot it lists, and explain every rule that was met before and isn't now, and every warning.
 
 ## Deliberately left out of v0
 

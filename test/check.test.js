@@ -67,14 +67,16 @@ test('bad check syntax names the rule and line', (t) => {
   t.exception(() => parseContract(CONTRACT.replace('once b.x {id: $i}', 'once b.x {id $i}')), /T-01: line 20/)
 })
 
-test('pass, fail with seeds, human', (t) => {
+test('pass, fail with seeds, and a human rule is a gap', (t) => {
   const c = parseContract(CONTRACT)
   const traces = [traceOf('s1', 1, [['p', 'a.x', { id: 1 }], ['p', 'b.x', { id: 1 }], ['p', 'c.x', {}]]), traceOf('s1', 2, [['p', 'a.x', { id: 1 }]])]
   const r = checkRule(c.rules[0], traces)
   t.is(r.status, 'fail')
   t.alike(r.seeds, [{ scenario: 's1', seed: 2 }])
   t.is(checkRule(c.rules[0], traces.slice(0, 1)).status, 'pass')
-  t.is(checkRule(c.rules[2], traces).status, 'human')
+  const gap = checkRule(c.rules[2], traces)
+  t.is(gap.status, 'gap')
+  t.is(gap.reason, 'no check: write one (a ```ruby check``` over trace events, a `check: cmd`, or a check on screenshots/e2e evidence)')
 })
 
 test('no vacuous passes', (t) => {

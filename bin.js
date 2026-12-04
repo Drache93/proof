@@ -37,8 +37,13 @@ function contractPath(p) {
   return path.join(proof.runner.resolveCase(p), 'contract.md')
 }
 
+// Not met: a check that failed, or a gap (a rule with no check yet)
+function notMet(r) {
+  return r.status === 'fail' || r.status === 'gap'
+}
+
 function kind(r) {
-  return r.ast ? 'check' : r.custom ? 'custom' : r.command ? 'cmd' : r.paths ? 'paths' : r.chaos ? 'chaos' : r.human ? 'human' : '-'
+  return r.ast ? 'check' : r.custom ? 'custom' : r.command ? 'cmd' : r.paths ? 'paths' : r.chaos ? 'chaos' : r.gap ? 'gap' : '-'
 }
 
 function line(ev) {
@@ -72,7 +77,7 @@ function ruleTable(rules, { contract } = {}) {
         continue
       }
       lines.push(head + fit(r.title, s.columns - pad))
-      if (['fail', 'cant-run', 'unproven', 'waived'].includes(r.status)) {
+      if (['fail', 'gap', 'cant-run', 'unproven', 'waived'].includes(r.status)) {
         const blocked = r.blocked ? ` (blocked on ${r.blocked})` : ''
         for (const l of wrap(proof.manifest.evidence(r) + blocked, s.columns - pad, 3)) lines.push(' '.repeat(pad) + s.dim(l))
       }
@@ -150,7 +155,7 @@ async function run({ args, flags }) {
       for (const p of v.manifest.parts) t += s.dim(`traces    ${p.part}: ${p.traces}`) + '\n'
       return t
     })
-    process.exitCode = r.manifest.parts.some((p) => p.manifest.rules.some((x) => x.status === 'fail')) || r.manifest.regressed.length ? 1 : 0
+    process.exitCode = r.manifest.parts.some((p) => p.manifest.rules.some((x) => notMet(x))) || r.manifest.regressed.length ? 1 : 0
     return
   }
   let elsewhere = []
@@ -187,7 +192,7 @@ async function run({ args, flags }) {
       (v.baselined ? s.teal('Saved as the baseline.') + '\n' : '')
     )
   })
-  process.exitCode = r.manifest.rules.some((x) => x.status === 'fail') || r.manifest.regressed.length > 0 ? 1 : 0
+  process.exitCode = r.manifest.rules.some((x) => notMet(x)) || r.manifest.regressed.length > 0 ? 1 : 0
 }
 
 // --bug a --bug b,c
@@ -241,7 +246,7 @@ async function runVariants(target, flags, opts, bugNames) {
     }
     const r = ran.runs[0] && ran.runs[0].result
     const v = job.entry ? proof.variant.verdict(job.entry.bug, ran, (id, label) => (label && label !== job.part.name ? `${label}/${id}` : id)) : null
-    if (ran.status !== 'ran' || r.manifest.rules.some((x) => x.status === 'fail')) failed = true
+    if (ran.status !== 'ran' || r.manifest.rules.some((x) => notMet(x))) failed = true
     results.push({ name: ran.name, part: job.part.name, status: ran.status, reason: ran.reason || null, at: flags.at || null, bug: job.entry ? job.entry.bug.name : null, verdict: v, manifest: r ? r.manifest : null, traces: r ? r.traces : null, files: r ? r.files : null })
     if (asJson) continue
     if (!r) {
@@ -366,7 +371,7 @@ async function ciCommand({ flags, positionals }) {
     const ran = v.stages.filter((x) => x.status !== 'skipped').length
     const skipped = v.stages.filter((x) => x.status === 'skipped' && x.note && /failed$/.test(x.note)).map((x) => x.name)
     if (v.ok) t += s.green(s.bold('✔ green: ') + `${ran} stage${ran === 1 ? '' : 's'}, ${v.targets.length} target${v.targets.length === 1 ? '' : 's'}, nothing failed`) + (v.warnings.length ? s.yellow(` · ${v.warnings.length} warning${v.warnings.length === 1 ? '' : 's'}`) : '') + '\n'
-    else t += s.red(s.bold(`✘ red: ${v.problems.length} problem${v.problems.length === 1 ? '' : 's'} at ${v.stopped}`) + (skipped.length ? `; skipped ${skipped.join(', ')}` : '')) + '\n'
+    else t += s.red(s.bold(`✘ red: ${proof.ci.redCount(v)} at ${v.stopped}`) + (skipped.length ? `; skipped ${skipped.join(', ')}` : '')) + '\n'
     t += s.dim(`report  ${path.relative(process.cwd(), v.files.md) || v.files.md}`) + '\n'
     if (v.shots.length) t += s.dim(`shots   ${v.shots.length}`) + '\n'
     return t
@@ -394,10 +399,10 @@ function check({ args, flags, positionals }) {
   const results = contract.rules
     .filter((r) => !rules || rules.includes(r.id))
     // A trace given by hand counts for every scenario the rule names
-    .map((r) => proof.checkRule(Object.assign({}, r, { scenarios: r.human ? r.scenarios : all }), ts, { mode, allScenarios: all }))
+    .map((r) => proof.checkRule(Object.assign({}, r, { scenarios: r.gap ? r.scenarios : all }), ts, { mode, allScenarios: all }))
   const m = proof.manifest.build({ contract, results, runs: ts.length, mode, runId: 'check' })
   out(m, flags.json, (v) => title('check', s.teal(v.contract), `${mode} order`, `${ts.length} trace${ts.length === 1 ? '' : 's'}`) + ruleTable(v.rules, { contract: v.contract }) + '\n' + s.counts(v.counts) + '\n')
-  process.exitCode = results.some((r) => r.status === 'fail') ? 1 : 0
+  process.exitCode = results.some(notMet) ? 1 : 0
 }
 
 function cases({ flags }) {
@@ -440,7 +445,7 @@ function lint({ args, flags }) {
   const target = isFile ? { kind: 'case', dir: path.dirname(p) } : proof.runner.resolveTarget(p)
   if (target.kind === 'feature') {
     const f = proof.feature.loadFeature(target.dirs || target.dir)
-    const l = proof.feature.lintFeature(f)
+    const l = proof.feature.lintFeature(f, { strict: !!flags.strict })
     out(Object.assign({ feature: f.name, parts: f.parts.map((x) => ({ part: x.name, contract: x.contract.name, rules: x.contract.rules.map((r) => r.id) })) }, l), flags.json, () => {
       let t = title('lint', s.teal(f.name), `feature, ${f.parts.length} parts`, f.requirements && `${f.requirements.acs.length} acceptance criteria`)
       for (const x of f.parts) t += '\n' + `  ${s.teal(s.bold(x.name))}  ${s.dim(`${x.contract.name} · ${x.contract.rules.length} rule${x.contract.rules.length === 1 ? '' : 's'}`)}\n` + lintRows(x.contract.rules, '    ') + '\n'
@@ -454,7 +459,7 @@ function lint({ args, flags }) {
     return
   }
   const c = proof.loadContract(isFile ? p : path.join(target.dir, 'contract.md'))
-  const l = proof.lintContract(c)
+  const l = proof.lintContract(c, { strict: !!flags.strict })
   out({ name: c.name, rules: c.rules.map((r) => ({ id: r.id, title: r.title, proof: r.proof, covers: r.covers, relies: r.relies })), errors: l.errors, warnings: l.warnings }, flags.json, () =>
     title('lint', s.teal(c.name), `${c.rules.length} rules`, `${c.events.declared.size} events`, c.requirements && `${c.requirements.acs.length} acceptance criteria`) + '\n' + lintRows(c.rules, '  ') + '\n' + problems(l)
   )
@@ -539,7 +544,7 @@ const commands = [
     'run',
     summary('Run scenarios, check every rule, write the manifest'),
     description(
-      "Runs every scenario the case's rules need, once per seed, checks each rule against\nthe traces and writes .proof/manifest.md and manifest.json. The first full run is saved\nas the baseline; later runs call out rules met then and not now.\nExits 1 when a rule is not met or a rule regressed."
+      "Runs every scenario the case's rules need, once per seed, checks each rule against\nthe traces and writes .proof/manifest.md and manifest.json. The first full run is saved\nas the baseline; later runs call out rules met then and not now. A rule with no check\n(proof: human) is a gap, and counts as not met.\nScenarios and cmd checks get PROOF_BASE: $PROOF_BASE, else origin/HEAD when there is one.\nExits 1 when a rule is not met, is a gap, or regressed."
     ),
     arg('<case>', 'Case name or folder, a part (feature/part), or a feature'),
     ...ruleFlags(),
@@ -572,7 +577,7 @@ const commands = [
     'ci',
     summary('Every check a PR or a nightly run needs, as one command with one report'),
     description(
-      'Runs a profile\'s stages in order, stopping at the first that fails:\n  lint → after → before → bugs → its other lanes → e2e lanes\nProfiles are under "ci" in proof/proof.json; without one, pr is lint, after, before\n(when the base exists) and bugs, and nightly is after with 50 fresh seeds.\nNo target runs every case and feature found. Writes .proof/ci/report.md and\nreport.json, and appends the report to $GITHUB_STEP_SUMMARY when set.\nExits 0 green, 1 when a rule isn\'t met, regressed, a guard broke or a bug was\nmissed, 2 for a usage or config error.'
+      'Runs a profile\'s stages in order, stopping at the first that fails:\n  lint → after → before → bugs → its other lanes → e2e lanes\nProfiles are under "ci" in proof/proof.json; without one, pr is lint, after, before\n(when the base exists) and bugs, and nightly is after with 50 fresh seeds.\nNo target runs every case and feature found. Writes .proof/ci/report.md and\nreport.json, and appends the report to $GITHUB_STEP_SUMMARY when set.\nA rule with no check (proof: human) is a gap: it fails the stage of its lane.\nScenarios and cmd checks get PROOF_BASE: --base, the profile\'s base, or origin/HEAD.\nExits 0 green, 1 when a rule isn\'t met or is a gap, regressed, a guard broke or a\nbug was missed, 2 for a usage or config error.'
     ),
     arg('[target]', 'Feature, part or case; give as many as you like (default: every one found)'),
     sloppy({ args: true }),
@@ -642,8 +647,9 @@ const commands = [
   command(
     'lint',
     summary('Parse a contract and list its rules'),
-    description('Checks a contract before any code: syntax, scenarios, acceptance criteria coverage\n(across parts for a feature), links between rules, rule sets answered, unused events.\nExits 1 on an error.'),
+    description('Checks a contract before any code: syntax, scenarios, acceptance criteria coverage\n(across parts for a feature), links between rules, rule sets answered, unused events.\nA rule with proof: human and no check is a gap: a warning, an error with --strict.\nExits 1 on an error.'),
     arg('<case|feature|contract.md>', 'Case, feature, or a contract file'),
+    flag('--strict', 'Gaps (rules with no check) are errors, not warnings'),
     json(),
     lint
   ),

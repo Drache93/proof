@@ -35,14 +35,14 @@ test('ci: the example\'s pr profile, every stage in order, one report, appended 
   t.is(r.code, 0, r.stdout + r.stderr)
   t.ok(/^proof ci {2}pr · 1 target · lint → after → before \(HEAD~1\) → bugs → mixed · ≥10 seeds$/m.test(r.stdout), r.stdout)
   t.alike(stageLines(r.stdout), ['lint', 'after', 'before', 'bugs', 'mixed'])
-  t.ok(/^ {2}before {2}✔ linking {2}1 new rule not met at HEAD~1 · 2 guards held$/m.test(r.stdout))
+  t.ok(/^ {2}before {2}✔ linking {2}1 new rule not met at HEAD~1 · 3 guards held$/m.test(r.stdout))
   t.ok(/^ {2}bugs {4}✔ linking {2}3 of 3 bugs caught$/m.test(r.stdout))
   t.ok(/^ {2}mixed {3}✔ linking {2}1 ✔ met {2}\(10 scenario runs\)$/m.test(r.stdout))
   t.ok(/^✔ green: 5 stages, 1 target, nothing failed$/m.test(r.stdout))
   const md = fs.readFileSync(path.join(repo.root, '.proof', 'ci', 'report.md'), 'utf8')
   t.ok(/^## proof ci · pr$/m.test(md))
   t.ok(/^✅ \*\*Green\*\*: lint, after, before, bugs, mixed/m.test(md))
-  t.ok(/^\| before \(HEAD~1\) \| linking \| ✅ 1 new rule not met at HEAD~1 · 2 guards held \|$/m.test(md))
+  t.ok(/^\| before \(HEAD~1\) \| linking \| ✅ 1 new rule not met at HEAD~1 · 3 guards held \|$/m.test(md))
   t.ok(/^\| renamed-ids \| bugs\/renamed-ids\.patch \| ✅ caught by LINK-04 on mixed \(not met: \d+ failing: compat@mixed seed \d+: /m.test(md), 'a bug only a mixed-version run shows, caught on the mixed lane')
   t.ok(/^#### Before the change \(HEAD~1\)$/m.test(md))
   t.ok(/^#### Bugs it catches$/m.test(md))
@@ -170,7 +170,7 @@ test('ci: with no ci config, pr is lint, after, before when there is a base, and
   t.ok(/^ {2}before {2}✔ linking {2}1 new rule not met at HEAD~1/m.test(based.stdout))
 })
 
-test('ci: --e2e adds the e2e lanes last; lanes that can\'t run are warnings, not failures; shots in the report', async (t) => {
+test('ci: --e2e adds the e2e lanes last; lanes that can\'t run are warnings, not failures; a gap fails its lane; shots in the report', async (t) => {
   const { root } = lanesRepo(t, { ci: { pr: { lanes: ['svc', 'notag', 'skip', 'after', 'lint', 'mixed'] } } })
   runner.configure({ cwd: root })
   t.teardown(() => runner.configure({}))
@@ -178,22 +178,28 @@ test('ci: --e2e adds the e2e lanes last; lanes that can\'t run are warnings, not
   t.alike(ci.resolve({ e2e: true }).stages, ['lint', 'after', 'svc', 'notag', 'skip', 'mixed', 'box', 'boxnone'])
   // no target: every case found
   const r = proof(root, ['ci', '--e2e'])
-  t.is(r.code, 0, r.stdout + r.stderr)
+  // L-08, a human rule on the box lane, is a gap: it fails box, whether or not the lane can run here
+  t.is(r.code, 1, r.stdout + r.stderr)
   t.alike(stageLines(r.stdout), ['lint', 'after', 'svc', 'notag', 'skip', 'mixed', 'box', 'boxnone'])
+  t.ok(/✘ L-08 is a gap on box: no check: write one/.test(r.stdout), r.stdout)
+  t.ok(/^ {2}boxnone\s+– skipped: box failed$/m.test(r.stdout))
+  t.ok(/^✘ red: 1 gap at box; skipped boxnone$/m.test(r.stdout))
   t.ok(/^ {2}notag\s+⊘ lanes {2}can't run: lane notag: build gone/m.test(r.stdout))
   t.ok(/^ {2}skip\s+⊘ lanes {2}1 ⊘ can't run/m.test(r.stdout))
   t.ok(/! L-04 can't run on skip: can't run here \(exit 77\): PROOF_BUILD_OLD is not set/.test(r.stdout))
   const md = fs.readFileSync(path.join(root, '.proof', 'ci', 'report.md'), 'utf8')
   t.ok(/^#### box \(e2e\)$/m.test(md))
+  t.ok(/^❌ \*\*Red\*\*: 1 gap, stopped at box/m.test(md))
   const json = JSON.parse(fs.readFileSync(path.join(root, '.proof', 'ci', 'report.json'), 'utf8'))
+  t.is(json.gaps, 1)
   if (sandbox.available().ok) {
-    t.ok(/^ {2}box\s+✔ lanes {2}1 ✔ met · 1 ◉ human/m.test(r.stdout))
+    t.ok(/^ {2}box\s+✘ lanes {2}1 ✔ met · 1 ○ gap/m.test(r.stdout))
     t.ok(/^#### Screenshots$/m.test(md))
     t.ok(/^\| probe@box \| 1 \| login \| !\[login\]\(\.\.\/\.\.\/proof\/lanes\/\.proof\/lanes\/box\/runs\/.+\/login\.png\) \|$/m.test(md))
-    t.ok(/^\| L-08 The login screen reads well \| 👀 human \| needs a reviewer · shots: \[login\]\(\.\.\/\.\.\/proof\/lanes\/.+\.png\), settings \(not taken\) \|$/m.test(md))
+    t.ok(/^\| L-08 The login screen reads well \| 🚧 gap \| no check: write one .* · shots: \[login\]\(\.\.\/\.\.\/proof\/lanes\/.+\.png\), settings \(not taken\) \|$/m.test(md))
     t.is(json.shots.length, 1)
     t.ok(fs.existsSync(json.shots[0].file))
-  } else t.ok(/^ {2}box\s+⊘ lanes {2}can't run/m.test(r.stdout))
+  } else t.ok(/^ {2}box\s+✘ lanes {2}can't run/m.test(r.stdout))
 })
 
 test('ci: a fresh profile pins a failing seed, and the next run of any profile runs it', async (t) => {
@@ -242,4 +248,63 @@ test('mcp: proof_ci returns the verdict, stages, problems and the report', async
   t.alike(out.shots, [])
   const { INSTRUCTIONS } = require('../lib/mcp')
   t.ok(/proof_ci\. It is the green that counts/.test(INSTRUCTIONS))
+})
+
+test('ci: a gap (a human rule, no check) fails the stage of its lane, counted apart from failures', async (t) => {
+  const repo = linkingRepo(t)
+  const file = path.join(repo.dir, 'contract.md')
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('## Bugs', '### LINK-05: The link feels instant\n- proof: human\n\n## Bugs'))
+  const r = proof(repo.root, ['ci', 'linking'])
+  t.is(r.code, 1, r.stdout + r.stderr)
+  t.ok(/^ {2}lint {4}✔ linking/m.test(r.stdout), 'lint only warns about a gap')
+  t.ok(/^ {2}after {3}✘ linking {2}3 ✔ met · 1 ○ gap/m.test(r.stdout), r.stdout)
+  t.ok(/✘ LINK-05 is a gap on after: no check: write one/.test(r.stdout))
+  t.ok(/^✘ red: 1 gap at after; skipped before, bugs, mixed$/m.test(r.stdout))
+  const md = fs.readFileSync(path.join(repo.root, '.proof', 'ci', 'report.md'), 'utf8')
+  t.ok(/^❌ \*\*Red\*\*: 1 gap, stopped at after/m.test(md))
+  t.ok(/^\| LINK-05 The link feels instant \| 🚧 gap \| no check: write one/m.test(md))
+  // a failure as well: the two are counted apart
+  spawnSync('git', ['apply', '--directory=linking', 'linking/bugs/lag.patch'], { cwd: repo.root })
+  const both = await ci.ci({ targets: [repo.dir] })
+  t.is(both.gaps, 1)
+  t.ok(/^\d+ problems?, 1 gap$/.test(ci.redCount(both)), ci.redCount(both))
+  // prove fails on it too
+  spawnSync('git', ['checkout', '--', 'linking/link.js'], { cwd: repo.root })
+  const p = await variant.prove({ kind: 'case', dir: repo.dir }, { seeds: 3 })
+  t.is(p.ok, false)
+  t.ok(p.failures.some((f) => /^LINK-05 is a gap: no check/.test(f)), p.failures.join('\n'))
+})
+
+test('PROOF_BASE: cmd checks and scenarios get the base the run compares against', async (t) => {
+  const repo = linkingRepo(t)
+  const file = path.join(repo.dir, 'contract.md')
+  // a repo rule that records what it was given, and a scenario that does too
+  const rule = '### LINK-06: The base is known\n- proof: internals\n- check: cmd `echo "${PROOF_BASE-unset}" > base.txt`\n\n'
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('## Bugs', rule + '## Bugs'))
+  const sync = path.join(repo.dir, 'scenarios', 'sync.js')
+  fs.writeFileSync(sync, `require('fs').writeFileSync(require('path').join(__dirname, '..', 'scenario-base.txt'), process.env.PROOF_BASE || 'unset')\n` + fs.readFileSync(sync, 'utf8'))
+  const seen = () => [fs.readFileSync(path.join(repo.dir, 'base.txt'), 'utf8').trim(), fs.readFileSync(path.join(repo.dir, 'scenario-base.txt'), 'utf8').trim()]
+  const prev = process.env.PROOF_BASE
+  delete process.env.PROOF_BASE
+  t.teardown(() => {
+    if (prev !== undefined) process.env.PROOF_BASE = prev
+  })
+
+  await runner.run(repo.dir, { seeds: 1 })
+  t.alike(seen(), ['unset', 'unset'], 'no base given and no origin/HEAD: unset')
+  await runner.run(repo.dir, { seeds: 1, base: 'HEAD~1' })
+  t.alike(seen(), ['HEAD~1', 'HEAD~1'], 'the base given')
+  repo.git('update-ref', 'refs/remotes/origin/HEAD', repo.git('rev-parse', 'HEAD~1').trim())
+  await runner.run(repo.dir, { seeds: 1 })
+  t.alike(seen(), ['origin/HEAD', 'origin/HEAD'], 'else origin/HEAD, when the repo has it')
+  // ci: --base, else the profile's base
+  t.is(proof(repo.root, ['ci', 'linking', '--profile', 'nightly']).code, 0)
+  t.alike(seen(), ['origin/HEAD', 'origin/HEAD'])
+  proof(repo.root, ['ci', 'linking'])
+  t.alike(seen()[0], 'HEAD~1', "the pr profile's base")
+  proof(repo.root, ['ci', 'linking', '--base', 'main'])
+  t.alike(seen()[0], 'main', '--base wins')
+  // prove passes its --base too
+  await variant.prove({ kind: 'case', dir: repo.dir }, { seeds: 1, base: 'HEAD~1' })
+  t.is(seen()[0], 'HEAD~1')
 })

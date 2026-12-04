@@ -104,10 +104,9 @@ test('human output: coloured only when asked, symbols always', (t) => {
   t.absent(ESC.test(piped.stdout + piped.stderr), 'no colour and no progress line when not a terminal')
   t.ok(/^proof run {2}toy-linking@0 · strict order · sync ×2$/m.test(piped.stdout))
   t.ok(/^ {2}✔ LINK-01 {2,}A dropped connection/m.test(piped.stdout))
-  t.ok(/^ {2}◉ LINK-03 {2,}The link feels instant/m.test(piped.stdout))
-  t.ok(/^ {2}answer · demo-set@1\n {2}◉ LINK-03/m.test(piped.stdout))
+  t.ok(/^ {2}answer · demo-set@1\n {2}✔ LINK-03 {2,}A restarted mac asks once/m.test(piped.stdout))
   t.ok(/^ {2}waived\n {2}– DEMO-01 {2,}Holds at scale\n +two peers have no scale/m.test(piped.stdout))
-  t.ok(/^2 ✔ met · 1 ◉ human · 1 – waived/m.test(piped.stdout))
+  t.ok(/^3 ✔ met · 1 – waived/m.test(piped.stdout))
   t.ok(/^manifest {2}.*manifest\.md$/m.test(piped.stdout))
 
   // the bug put back in this copy itself, so the run is compared with the baseline
@@ -137,7 +136,30 @@ test('lint styles kinds, warnings and errors', (t) => {
   const bad = proof(['lint', dir])
   t.is(bad.code, 1)
   t.ok(/^✘ LINK-05: no proof kind$/m.test(bad.stdout))
-  t.ok(/^✘ 2 errors · 8 warnings$/m.test(bad.stdout))
+  t.ok(/^✘ 2 errors · 6 warnings$/m.test(bad.stdout))
+})
+
+test('a human rule is a gap: not met in run, a lint warning, an error with --strict', (t) => {
+  const dir = copyCase(t)
+  fs.appendFileSync(path.join(dir, 'contract.md'), '\n### LINK-05: The link feels instant\n- proof: human\n')
+  const run = proof(['run', dir, '--seeds', '2'])
+  t.is(run.code, 1, 'a gap counts as not met')
+  t.ok(/^ {2}○ LINK-05 {2,}The link feels instant\n +no check: write one \(a ```ruby check``` over trace events, a `check: cmd`, or a check on screenshots\/e2e evidence\)$/m.test(run.stdout), run.stdout)
+  t.ok(/^3 ✔ met · 1 ○ gap/m.test(run.stdout))
+  const md = fs.readFileSync(path.join(dir, '.proof', 'manifest.md'), 'utf8')
+  t.ok(/^\| LINK-05 The link feels instant \| 🚧 gap \| no check: write one/m.test(md))
+  const json = JSON.parse(proof(['run', dir, '--seeds', '2', '--json']).stdout)
+  t.alike(json.manifest.counts, { pass: 3, gap: 1 })
+  const lint = proof(['lint', dir])
+  t.is(lint.code, 0)
+  t.ok(/^ {2}LINK-05 {2}gap {5}The link feels instant/m.test(lint.stdout), lint.stdout)
+  t.ok(/^! LINK-05: gap: no check \(proof: human\); write one/m.test(lint.stdout))
+  const strict = proof(['lint', dir, '--strict'])
+  t.is(strict.code, 1)
+  t.ok(/^✘ LINK-05: gap: no check/m.test(strict.stdout))
+  // a human rule with a check is checked: only a rule with no check is a gap
+  fs.appendFileSync(path.join(dir, 'contract.md'), '- scenario: sync\n\n```ruby check\nexpect msg.sent\n```\n')
+  t.is(proof(['run', dir, '--seeds', '2']).code, 0)
 })
 
 test('check takes many traces, with flags after them', (t) => {
@@ -153,10 +175,10 @@ test('check takes many traces, with flags after them', (t) => {
 
 test('the manifest shows a GitHub emoji beside each status', (t) => {
   const contract = { name: 'c@0' }
-  const results = ['pass', 'fail', 'unproven', 'cant-run', 'human', 'waived'].map((status, i) => ({ id: `C-0${i + 1}`, title: status, status, runs: 1, seeds: [{}], failures: [{ reason: 'boom' }], unproven: [{ reason: 'maybe' }], reason: 'why' }))
+  const results = ['pass', 'fail', 'unproven', 'cant-run', 'gap', 'waived'].map((status, i) => ({ id: `C-0${i + 1}`, title: status, status, runs: 1, seeds: [{}], failures: [{ reason: 'boom' }], unproven: [{ reason: 'maybe' }], reason: 'why' }))
   const md = manifest.markdown(manifest.build({ contract, results, runs: 1, mode: 'strict', runId: 'x' }), { regressed: [], fixed: [] })
-  for (const cell of ['✅ met', '❌ not met', '⚠️ unproven', "⛔ can't run", '👀 human', '➖ waived']) t.ok(md.includes(`| ${cell} |`), cell)
-  t.ok(/✅ 1 met, ❌ 1 not met, ⚠️ 1 unproven, ⛔ 1 can't run, 👀 1 human, ➖ 1 waived\n$/.test(md))
+  for (const cell of ['✅ met', '❌ not met', '⚠️ unproven', "⛔ can't run", '🚧 gap', '➖ waived']) t.ok(md.includes(`| ${cell} |`), cell)
+  t.ok(/✅ 1 met, ❌ 1 not met, ⚠️ 1 unproven, ⛔ 1 can't run, 🚧 1 gap, ➖ 1 waived\n$/.test(md))
 })
 
 test('style: colour follows NO_COLOR, FORCE_COLOR and the terminal', (t) => {
