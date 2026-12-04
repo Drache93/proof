@@ -14,9 +14,8 @@ function out(value, json, text) {
   process.stdout.write(json ? JSON.stringify(value, null, 2) + '\n' : text(value))
 }
 
-function title(cmd, ...rest) {
-  return s.teal(s.bold('proof ' + cmd)) + '  ' + rest.filter(Boolean).join(s.dim(' · ')) + '\n'
-}
+const T = require('./lib/term').term(s)
+const { title, ruleTable, bugLine } = T
 
 function int(value, name, fallback) {
   if (value === undefined) return fallback
@@ -48,42 +47,6 @@ function kind(r) {
 
 function line(ev) {
   return `${s.dim(String(ev.seq).padStart(5))}  ${ev.actor.padEnd(10)} ${s.bold(ev.type.padEnd(22))} ${s.dim(JSON.stringify(ev.data))}`
-}
-
-// The rule table: the part's own rules, then one group per rule set (rules it
-// inherits, or its own rules answering the set), then what it waived
-function ruleTable(rules, { contract } = {}) {
-  const live = rules.filter((r) => r.status !== 'waived')
-  const sets = []
-  for (const r of live) {
-    const key = r.inherited ? 'inherit · ' + r.inherited : r.answers ? 'answer · ' + r.answers : null
-    if (key && !sets.includes(key)) sets.push(key)
-  }
-  const groups = [
-    [contract || 'rules', live.filter((r) => !r.inherited && !r.answers)],
-    ...sets.map((key) => [key, live.filter((r) => (r.inherited ? 'inherit · ' + r.inherited : r.answers ? 'answer · ' + r.answers : null) === key)]),
-    ['waived', rules.filter((r) => r.status === 'waived')]
-  ].filter(([, list]) => list.length)
-  const idw = Math.max(0, ...rules.map((r) => r.id.length))
-  const pad = 2 + 2 + idw + 2
-  const lines = []
-  for (const [name, list] of groups) {
-    lines.push('', '  ' + s.dim(name))
-    for (const r of list) {
-      const head = `  ${s.status(r.status)} ${s.bold(r.id)}${' '.repeat(idw - r.id.length)}  `
-      // A waiver of a rule whose title isn't known reads best as one line: the ID and why
-      if (!r.title && r.status === 'waived') {
-        lines.push(head + s.dim(fit(r.reason, s.columns - pad)))
-        continue
-      }
-      lines.push(head + fit(r.title, s.columns - pad))
-      if (['fail', 'gap', 'cant-run', 'unproven', 'waived'].includes(r.status)) {
-        const blocked = r.blocked ? ` (blocked on ${r.blocked})` : ''
-        for (const l of wrap(proof.manifest.evidence(r) + blocked, s.columns - pad, 3)) lines.push(' '.repeat(pad) + s.dim(l))
-      }
-    }
-  }
-  return lines.join('\n') + '\n'
 }
 
 function regressions(regressed, fixed = []) {
@@ -202,22 +165,6 @@ function list(values) {
   return [...(values || [])].flatMap((v) => String(v).split(',')).map((v) => v.trim()).filter(Boolean)
 }
 
-const BUGSTYLE = { caught: ['✔', 'green'], missed: ['✘', 'red'], stale: ['?', 'yellow'], unavailable: ['⊘', 'dim'], 'cant-run': ['⊘', 'dim'] }
-const VERDICTSTYLE = { held: ['✔', 'green'], new: ['✔', 'green'], flagged: ['!', 'yellow'], broken: ['✘', 'red'], regressed: ['✘', 'red'], 'cant-run': ['⊘', 'dim'] }
-
-// One line per bug: its verdict, then (dim) why
-function bugLine(b, width, evidence = true) {
-  const [sym, color] = BUGSTYLE[b.status]
-  const pad = 2 + 2 + width + 2
-  const text = b.status === 'caught' ? `caught by ${proof.variant.caughtBy(b)}${b.met.length ? s.dim(` · ${b.met.join(', ')} met anyway`) : ''}` : b.status === 'missed' ? s.red(`missed: ${b.met.join(', ')} met with the bug put back`) : s[color](b.status) + s.dim(': ' + b.reason)
-  let t = `  ${s[color](sym)} ${s.bold(b.name)}${' '.repeat(Math.max(0, width - b.name.length))}  ${b.status === 'caught' || b.status === 'missed' ? text : ''}`
-  if (b.status !== 'caught' && b.status !== 'missed') t += s[color](b.status === 'cant-run' ? "can't run" : b.status)
-  t += '\n'
-  const why = b.status === 'caught' ? evidence && b.evidence : b.status === 'missed' ? null : b.reason
-  if (why) for (const l of wrap(why, s.columns - pad, 2)) t += ' '.repeat(pad) + s.dim(l) + '\n'
-  return t
-}
-
 // proof run --at <ref> | --bug <name> | --bugs: the same contract against another version of the code
 async function runVariants(target, flags, opts, bugNames) {
   if (flags.at && (bugNames.length || flags.bugs)) throw new Error('--at and --bug are different variants: give one or the other')
@@ -285,39 +232,18 @@ async function prove({ args, flags }) {
   }
   out(r, asJson, (v) => {
     let t = ''
-    for (const run of v.after.runs) {
-      t += '\n' + s.teal(s.bold('after')) + (run.label ? ' ' + s.bold(run.label) : '') + '  ' + s.dim(`the code as it is · ${run.manifest.runs} scenario runs`) + '\n'
-      t += ruleTable(run.manifest.rules, { contract: run.manifest.contract })
-    }
-    if (v.before) {
-      t += '\n' + s.teal(s.bold('before')) + '  ' + s.dim(`the code at ${v.before.ref}, the contract as it is now`) + '\n\n'
-      const name = (x) => x.id + (x.lane ? ` on ${x.lane}` : '')
-      const idw = Math.max(0, ...v.before.rules.map((x) => name(x).length))
-      const pad = 2 + 2 + idw + 2
-      for (const x of v.before.rules) {
-        const [sym, color] = VERDICTSTYLE[x.verdict]
-        t += `  ${s[color](sym)} ${s.bold(name(x))}${' '.repeat(idw - name(x).length)}  ${s[color === 'green' ? 'bold' : color](proof.variant.verdictText(x))}\n`
-        if (x.guard) t += ' '.repeat(pad) + s.dim(fit('guard: ' + x.guard, s.columns - pad)) + '\n'
-        if (x.evidence && x.verdict !== 'held') for (const l of wrap(`${proof.manifest.LABEL[x.before]} before: ${x.evidence}`, s.columns - pad, 2)) t += ' '.repeat(pad) + s.dim(l) + '\n'
-      }
-    }
-    t += '\n' + s.teal(s.bold('bugs')) + '  ' + s.dim("each put back into the code as it is, on its catching rules' lanes") + '\n\n'
-    if (!v.bugs.length) t += '  ' + s.dim('none listed under ## Bugs') + '\n'
-    const bw = Math.max(0, ...v.bugs.map((b) => b.name.length))
-    for (const b of v.bugs) t += bugLine(b, bw)
+    for (const run of v.after.runs) t += T.afterSection(Object.assign({}, run, { label: run.label }))
+    if (v.before) t += T.beforeSection(v.before)
+    t += T.bugsSection(v.bugs)
     t += '\n'
     for (const f of v.failures) t += s.red('✘ ' + f) + '\n'
     for (const w of v.warnings) t += s.yellow('! ' + w) + '\n'
-    const caught = v.bugs.filter((b) => b.status === 'caught').length
-    const summary = [`every rule met after the change`, v.before && `${v.before.rules.filter((x) => x.verdict === 'new').length} new rule${v.before.rules.filter((x) => x.verdict === 'new').length === 1 ? '' : 's'} not met before it, ${v.before.rules.filter((x) => x.verdict === 'held').length} guard${v.before.rules.filter((x) => x.verdict === 'held').length === 1 ? '' : 's'} held`, `${caught} of ${v.bugs.length} bug${v.bugs.length === 1 ? '' : 's'} caught`].filter(Boolean).join(', ')
-    t += v.ok ? s.green(s.bold('✔ proven: ') + summary) + '\n' : s.red(s.bold(`✘ not proven: ${v.failures.length} problem${v.failures.length === 1 ? '' : 's'}`)) + '\n'
+    t += T.provenLine(v)
     t += s.dim(`manifest  ${v.files.md}`) + '\n'
     return t
   })
   process.exitCode = r.ok ? 0 : 1
 }
-
-const STAGESTYLE = { passed: ['✔', 'green'], failed: ['✘', 'red'], skipped: ['–', 'grey'], 'cant-run': ['⊘', 'dim'], empty: ['–', 'grey'] }
 
 // proof ci: every stage of a profile, one line per stage and target as each finishes, then the verdict
 async function ciCommand({ flags, positionals }) {
@@ -335,25 +261,9 @@ async function ciCommand({ flags, positionals }) {
   const tw = Math.max(...plan.targets.map((t) => t.label.length))
   if (!asJson) {
     const p = plan.profile
-    process.stdout.write(title('ci', s.teal(p.name), `${plan.targets.length} target${plan.targets.length === 1 ? '' : 's'}`, plan.stages.map((x) => (x === 'before' && plan.base ? `before (${plan.base})` : x)).join(' → '), p.seeds && `≥${p.seeds} seeds`, p.fresh && 'fresh seeds') + '\n')
+    process.stdout.write(T.ciTitle(p, plan.targets.length, plan.stages, plan.base) + '\n')
   }
-  const pad = 2 + w + 2 + 2 + tw + 2
-  const stageLines = (st) => {
-    const name = st.name.padEnd(w)
-    if (!st.targets.length) {
-      const [sym, color] = STAGESTYLE[st.status]
-      return `  ${s.bold(name)}  ${s[color](sym)} ${s.dim(st.status === 'skipped' ? 'skipped' + (st.note ? ': ' + st.note : '') : st.note || st.status)}\n`
-    }
-    let t = ''
-    st.targets.forEach((r, i) => {
-      const [sym, color] = r.problems.length ? ['✘', 'red'] : r.unavailable || r.cantRun ? ['⊘', 'dim'] : r.none ? ['–', 'grey'] : ['✔', 'green']
-      const detail = r.summary ? r.summary : r.unavailable ? "can't run: " + r.unavailable : s.counts(r.counts || {}) + (r.scenarioRuns ? s.dim(`  (${r.scenarioRuns} scenario runs)`) : '')
-      t += `  ${i ? ' '.repeat(w) : s.bold(name)}  ${s[color](sym)} ${r.target.padEnd(tw)}  ${r.unavailable || r.none ? s.dim(fit(detail, s.columns - pad)) : detail}\n`
-      for (const x of r.problems) for (const l of wrap('✘ ' + x, s.columns - pad, 3)) t += ' '.repeat(pad) + s.red(l) + '\n'
-      for (const x of r.warnings) for (const l of wrap('! ' + x, s.columns - pad, 2)) t += ' '.repeat(pad) + s.yellow(l) + '\n'
-    })
-    return t
-  }
+  const stageLines = (st) => T.stageLines(st, w, tw)
   let r
   try {
     r = await proof.ci.ci(Object.assign({}, opts, {
@@ -370,10 +280,7 @@ async function ciCommand({ flags, positionals }) {
   out(r, asJson, (v) => {
     let t = '\n'
     if (v.pinned.length) t += s.yellow(`! pinned ${v.pinned.length} failing fresh seed${v.pinned.length === 1 ? '' : 's'}: commit pinned-seeds.json, and every run after runs them`) + '\n'
-    const ran = v.stages.filter((x) => x.status !== 'skipped').length
-    const skipped = v.stages.filter((x) => x.status === 'skipped' && x.note && /failed$/.test(x.note)).map((x) => x.name)
-    if (v.ok) t += s.green(s.bold('✔ green: ') + `${ran} stage${ran === 1 ? '' : 's'}, ${v.targets.length} target${v.targets.length === 1 ? '' : 's'}, nothing failed`) + (v.warnings.length ? s.yellow(` · ${v.warnings.length} warning${v.warnings.length === 1 ? '' : 's'}`) : '') + '\n'
-    else t += s.red(s.bold(`✘ red: ${proof.ci.redCount(v)} at ${v.stopped}`) + (skipped.length ? `; skipped ${skipped.join(', ')}` : '')) + '\n'
+    t += T.ciVerdict(v, proof.ci.redCount)
     t += s.dim(`report  ${path.relative(process.cwd(), v.files.md) || v.files.md}`) + '\n'
     if (v.shots.length) t += s.dim(`shots   ${v.shots.length}`) + '\n'
     return t
@@ -385,10 +292,11 @@ async function ciCommand({ flags, positionals }) {
 async function prCommand({ flags, positionals }) {
   if (flags.staleOk && !flags.from) throw new Error('--stale-ok only goes with --from: a ci run proof starts itself is always for this commit')
   if (flags.yes && !flags.update) throw new Error('--yes confirms --update: give --update <owner>/<repo>#<n>')
+  if ((flags.remote) && !flags.evidence) throw new Error('--remote goes with --evidence <branch>')
   const live = flags.json || flags.from ? progress({}) : progress(process.stderr)
   let r
   try {
-    r = await proof.pr.pr({ targets: positionals, base: flags.base || null, from: flags.from || null, staleOk: !!flags.staleOk, images: flags.images || null, onProgress: live.update })
+    r = await proof.pr.pr({ targets: positionals, base: flags.base || null, from: flags.from || null, staleOk: !!flags.staleOk, images: flags.images || null, evidence: flags.evidence || null, remote: flags.remote || null, repo: flags.repo || null, update: flags.update || null, push: !!(flags.yes && flags.update), onProgress: live.update })
   } finally {
     live.stop()
   }
@@ -402,6 +310,7 @@ async function prCommand({ flags, positionals }) {
     else {
       process.stdout.write(up.diff.split('\n').map((l) => (l.startsWith('+') ? s.green(l) : s.red(l))).join('\n') + '\n\n')
       process.stdout.write(up.written ? s.green('✔ ') + `updated the proof block in ${flags.update}\n` : s.yellow('! ') + `not written: rerun with --yes to update ${flags.update}\n`)
+      if (r.evidence) process.stdout.write(r.evidence.pushed ? s.green('✔ ') + `pushed the evidence to ${flags.evidence}\n` : r.evidence.unchanged ? s.green('✔ ') + `the evidence on ${flags.evidence} is up to date\n` : s.yellow('! ') + `evidence not pushed: rerun with --yes to push ${flags.evidence}\n`)
     }
   } else if (flags.out) process.stdout.write(s.green('✔ ') + `wrote ${flags.out}\n`)
   else process.stdout.write(r.markdown)
@@ -641,17 +550,20 @@ const commands = [
     'pr',
     summary("The PR's proof block: each claim, proven, before the change, and the bugs it catches"),
     description(
-      "Renders the markdown block a reviewer reads first, from the contracts (acceptance\ncriteria, rules, ## Bugs) and a proof ci report for the current commit: --from reads\none, else proof ci runs. A report for another commit, or a dirty tree, is refused\n(--stale-ok renders it with a stale banner). The same report gives the same block.\n--update puts it between <!-- proof:start --> and <!-- proof:end --> in a PR body\nwith gh (after its first ## section if there are no markers): it prints the diff,\nand writes only with --yes. Exits 1 when the report is red."
+      "Renders the markdown block a reviewer reads first, from the contracts (acceptance\ncriteria, rules, ## Bugs) and a proof ci report for the current commit: --from reads\none, else proof ci runs. A report for another commit, or a dirty tree, is refused\n(--stale-ok renders it with a stale banner). The same report gives the same block.\nIt opens with proof's output as proof prints it, then the verdict, every rule before\nthe change, after it and with each known bug put back, why each new rule failed\nbefore, and the screenshots. --evidence <branch> puts the output (drawn as a terminal)\nand the screenshots on a branch of their own, so the PR shows them as images.\n--update puts the block between <!-- proof:start --> and <!-- proof:end --> in a PR\nbody with gh (at the top if there are no markers): it prints the diff, and writes\nonly with --yes, which also pushes the evidence. Exits 1 when the report is red."
     ),
     arg('[target]', 'Feature, part or case; give as many as you like (default: every one the report has)'),
     sloppy({ args: true }),
     flag('--base <ref>', 'The code before the change, when proof ci runs here'),
     flag('--from <report>', 'A proof ci report.json for this commit (e.g. .proof/ci/report.json)'),
     flag('--stale-ok', 'With --from: render a report for another commit or a dirty tree, with a stale banner'),
-    flag('--images <url>', 'Where the screenshots are hosted (an evidence branch, say): shown inline from there'),
+    flag('--evidence <branch>', 'Commit the output as an image, and the screenshots, to this branch (pushed with --yes)'),
+    flag('--remote <remote>', 'With --evidence: the remote the branch is on (default origin; a URL works)'),
+    flag('--repo <owner/repo>', 'The GitHub repo, for links and images (default: from --update or the remote)'),
+    flag('--images <url>', 'Where the screenshots are hosted already: shown inline from there'),
     flag('--out <file>', 'Write the block to a file'),
     flag('--update <pr>', "Put the block in a PR's body: <owner>/<repo>#<number>, with gh"),
-    flag('--yes', 'With --update: write it (without, only the diff is printed)'),
+    flag('--yes', 'With --update: write it, and push --evidence (without, only the diff is printed)'),
     json(),
     prCommand
   ),

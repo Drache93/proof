@@ -216,61 +216,7 @@ const LINE = 0.14 // between output lines
 const CALLOUT = 0.8 // after the output, before the callout
 const HOLD = 6 // a finished scene stays this long
 
-const BG = '#0f1716'
-const FG = '#d7e2e0'
-const TEAL = '#26d7c4'
-const MUTED = '#7a8a88'
-const PALETTE = ['#2e3436', '#ff6b6b', '#5fd38d', '#ffd166', '#6ea8fe', '#c792ea', TEAL, FG]
-const BRIGHT = [MUTED, '#ff8787', '#7ee2a8', '#ffe08a', '#9ec5fe', '#dab2ff', '#4de0d0', '#ffffff']
-
-function xterm256(n) {
-  if (n < 8) return PALETTE[n]
-  if (n < 16) return BRIGHT[n - 8]
-  if (n < 232) {
-    const v = [0, 95, 135, 175, 215, 255]
-    const i = n - 16
-    return rgb(v[Math.floor(i / 36)], v[Math.floor(i / 6) % 6], v[i % 6])
-  }
-  const g = 8 + (n - 232) * 10
-  return rgb(g, g, g)
-}
-
-function rgb(r, g, b) {
-  return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')
-}
-
-// ANSI text to lines of styled runs
-function parse(text) {
-  const lines = []
-  let runs = []
-  let style = { fg: null, bold: false, dim: false }
-  const re = /\x1b\[([0-9;]*)m|\n|[^\x1b\n]+/g
-  let m
-  while ((m = re.exec(text))) {
-    if (m[0] === '\n') {
-      lines.push(runs)
-      runs = []
-    } else if (m[1] !== undefined) {
-      const codes = m[1] === '' ? [0] : m[1].split(';').map(Number)
-      style = Object.assign({}, style)
-      for (let i = 0; i < codes.length; i++) {
-        const c = codes[i]
-        if (c === 0) style = { fg: null, bold: false, dim: false }
-        else if (c === 1) style.bold = true
-        else if (c === 2) style.dim = true
-        else if (c === 22) style.bold = style.dim = false
-        else if (c === 39) style.fg = null
-        else if (c >= 30 && c <= 37) style.fg = PALETTE[c - 30]
-        else if (c >= 90 && c <= 97) style.fg = BRIGHT[c - 90]
-        else if (c === 38 && codes[i + 1] === 5) (style.fg = xterm256(codes[i + 2])), (i += 2)
-        else if (c === 38 && codes[i + 1] === 2) (style.fg = rgb(codes[i + 2], codes[i + 3], codes[i + 4])), (i += 4)
-      }
-    } else if (!m[0].startsWith('\x1b')) runs.push({ text: m[0].replace(/\r/g, ''), style })
-  }
-  if (runs.length) lines.push(runs)
-  while (lines.length && !lines[lines.length - 1].some((r) => r.text.trim())) lines.pop()
-  return lines
-}
+const { BG, FG, TEAL, MUTED, parse, wrap, tspans, esc } = require('../lib/termsvg')
 
 // A plain contract excerpt, coloured the way an editor would: headings, fields, the check language
 function markdown(text) {
@@ -301,56 +247,6 @@ function markdown(text) {
       }
       return runs
     })
-}
-
-function esc(s) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-// Wrap a line of runs at cols, at a space where there is one, continuing under its own indent
-function wrap(runs, cols) {
-  const chars = []
-  for (const r of runs) for (const ch of r.text) chars.push({ ch, style: r.style })
-  const indent = (runs.map((r) => r.text).join('').match(/^ */)[0].length) % cols
-  const spans = []
-  let start = 0
-  while (start < chars.length) {
-    const room = spans.length ? cols - indent : cols
-    let end = Math.min(chars.length, start + room)
-    if (end < chars.length) {
-      for (let i = end; i > start + room / 2; i--) {
-        if (chars[i].ch === ' ') {
-          end = i
-          break
-        }
-      }
-    }
-    spans.push([start, end])
-    start = end
-    while (start < chars.length && chars[start].ch === ' ') start++
-  }
-  if (!spans.length) return [[]]
-  return spans.map(([a, b], n) => {
-    const line = n ? [{ text: ' '.repeat(indent), style: {} }] : []
-    for (let i = a; i < b; i++) {
-      const last = line[line.length - 1]
-      if (last && last.style === chars[i].style) last.text += chars[i].ch
-      else line.push({ text: chars[i].ch, style: chars[i].style })
-    }
-    return line
-  })
-}
-
-function tspans(runs) {
-  return runs
-    .map(({ text, style }) => {
-      const a = []
-      if (style.fg) a.push(`fill="${style.fg}"`)
-      if (style.bold) a.push('font-weight="bold"')
-      if (style.dim) a.push('opacity="0.6"')
-      return `<tspan${a.length ? ' ' + a.join(' ') : ''}>${esc(text)}</tspan>`
-    })
-    .join('')
 }
 
 // The copy as a git repo, so variants have code to run: the code before the fix (the mac saved

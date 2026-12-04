@@ -25,50 +25,47 @@ function addRules(repo, rules) {
   repo.git('commit', '-q', '-am', 'More rules')
 }
 
-test('pr: green, from a report for this commit: claims, before, bugs, evidence; the same report, the same block', (t) => {
+test("pr: green, from a report for this commit: proof's output as it prints it, then why new rules failed; the same report, the same block", (t) => {
   const repo = linkingRepo(t)
   t.is(proof(repo.root, ['ci', 'linking']).code, 0)
   const r = proof(repo.root, FROM)
   t.is(r.code, 0, r.stderr)
   const md = r.stdout
-  const sha = repo.git('rev-parse', 'HEAD').trim().slice(0, 12)
-  t.ok(md.startsWith('<!-- proof:start -->\n## 🧾 Proof  ✅ green at ' + sha + ' · `proof ci --base HEAD~1`\n'))
-  t.ok(md.endsWith("Review `linking/contract.md` first: if the rules say the right thing and they're green, the change is proven.\n<!-- proof:end -->\n"))
-  t.ok(md.includes('**LINK-02: Every message is applied exactly once, even across a restart**  ✅  \nproven by LINK-02 on sync · 30 runs  \n↳ before this change: ❌ '), 'a new rule: not met before the change')
-  t.ok(md.includes('↳ bug put back: lag caught ✅'))
-  t.ok(md.includes('proven by LINK-01 on sync · 30 runs  \n↳ before this change: guard held ✅'), 'a guard held')
-  t.ok(md.includes('proven by LINK-04 on compat · mixed lane vs HEAD~1 · 10 runs'), 'a mixed lane names its build')
-  t.ok(md.includes('<details><summary>Evidence: the trace events each check judged</summary>'))
+  t.ok(md.startsWith('<!-- proof:start -->\n```diff\n  proof ci  pr · 1 target · lint → after → before (HEAD~1) → bugs → mixed'), 'opens with proof ci as it prints')
+  t.ok(md.includes('\n+   ✔ LINK-02  Every message is applied exactly once, even across a restart\n'), 'met lines are green')
+  t.ok(md.includes('\n+   ✔ lag                caught by LINK-02\n'), 'the bugs it catches')
+  t.ok(md.includes('\n+ ✔ green: 5 stages, 1 target, nothing failed'))
+  t.ok(md.includes('<details><summary>Why LINK-02 fails on <code>HEAD~1</code></summary>\n\n```diff\n  sync seed 1, line 41\n- once msg.applied {id: $id}\n- 2 matching, expected == 1, msg.applied on mac (event 8)\n```'))
+  t.ok(/What the code did there:\n\n```text\n +\d+ +phone +msg\.sent/.test(md), 'the trace it failed on before the change')
   t.ok(/\*\*LINK-03\*\*, sync seed 1:\n\n```text\n +\d+ +sim +fault\.restart/.test(md), 'a trace excerpt from the passing run')
-  t.absent(md.includes('Not proven'))
+  t.ok(/<sub>Rules: <code>linking\/contract\.md<\/code> · rerun: <code>proof ci linking --base HEAD~1<\/code> · proof [\d.]+<\/sub>\n<!-- proof:end -->\n$/.test(md))
   t.is(proof(repo.root, FROM).stdout, md, 'deterministic')
   t.is(proof(repo.root, [...FROM, '--out', 'proof.md']).code, 0)
   t.is(fs.readFileSync(path.join(repo.root, 'proof.md'), 'utf8'), md)
 })
 
-test('pr: red puts the failing claim first with its failing line, and exits 1', (t) => {
+test('pr: red shows the failing rule red, says why it fails, and exits 1', (t) => {
   const repo = linkingRepo(t)
   repo.git('apply', '--directory=linking', 'linking/bugs/lag.patch')
   repo.git('commit', '-q', '-am', 'The lag bug, back')
   t.is(proof(repo.root, ['ci', 'linking']).code, 1)
   const r = proof(repo.root, FROM)
   t.is(r.code, 1)
-  t.ok(/^## 🧾 Proof {2}❌ red at [0-9a-f]{12} \(stopped at after\) · `proof ci --base HEAD~1`$/m.test(r.stdout), r.stdout.split('\n')[1])
-  const first = r.stdout.split('\n\n')[1]
-  t.ok(first.startsWith('**LINK-02: Every message is applied exactly once, even across a restart**  ❌  \n❌ LINK-02 not met: '), first)
+  t.ok(r.stdout.includes('\n-   ✘ LINK-02  Every message is applied exactly once, even across a restart\n'), 'not met lines are red')
+  t.ok(/\n- ✘ red: \d+ problems? at after/.test(r.stdout))
+  t.ok(r.stdout.includes('<details><summary>Why LINK-02 fails on this PR</summary>\n\n```diff\n  sync seed 1, line 41\n- once msg.applied {id: $id}\n'))
 })
 
-test("pr: gaps and rules that can't run are listed plainly as not proven", (t) => {
+test("pr: gaps and rules that can't run show as proof prints them", (t) => {
   const repo = linkingRepo(t)
   addRules(repo, '### LINK-05: The link feels instant\n- proof: human\n\n### LINK-06: Messages are sent\n- proof: determinism\n- scenario: unwritten\n\n```check\nexpect msg.sent\n```\n')
   proof(repo.root, ['ci', 'linking'])
   const md = proof(repo.root, FROM).stdout
-  const section = md.split('### ⚠️ Not proven\n\n')[1].split('\n\n')[0].split('\n')
-  t.alike(section, ['- ⚠️ **LINK-05** The link feels instant: gap: no check: write one (a ```ruby check``` over trace events, a `check: cmd`, or a check on screenshots/e2e evidence)', "- ⚠️ **LINK-06** Messages are sent: can't run: scenario not run: unwritten"])
-  t.ok(md.includes('**LINK-05: The link feels instant**  ⚠️'))
+  t.ok(md.includes('\n-   ○ LINK-05  The link feels instant\n'), 'a gap is red')
+  t.ok(md.includes("\n    ⊘ LINK-06  Messages are sent\n"), "can't run is plain")
 })
 
-test('pr: a feature whose one part only waives: claims per acceptance criterion, waivers in details', (t) => {
+test('pr: a feature: contracts linked at the commit, screenshots inline when hosted', (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'proof-pr-')))
   t.teardown(() => {
     runner.configure({})
@@ -78,7 +75,7 @@ test('pr: a feature whose one part only waives: claims per acceptance criterion,
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true })
     fs.writeFileSync(path.join(root, rel), text)
   }
-  fs.mkdirSync(path.join(root, '.git'))
+  spawnSync('git', ['init', '-q', root])
   write('proof/proof.json', JSON.stringify({ rulesets: ['rules.md'] }))
   write('proof/rules.md', '# Contract: repo@1\n\n## Rules\n\n### QC-01: Lint passes\n\n- proof: determinism\n- check: cmd `true`\n')
   write('proof/feat/requirements.md', '# Feat\n\n**AC1:** A sent message arrives once.\n')
@@ -97,12 +94,14 @@ test('pr: a feature whose one part only waives: claims per acceptance criterion,
       {
         name: 'after',
         kind: 'after',
+        status: 'passed',
         targets: [
           {
             target: 'feat',
+            counts: { pass: 2, waived: 1 },
             runs: [
-              { label: 'app', traces: null, manifest: { rules: [{ id: 'APP-01', title: 'Applied once', status: 'pass', runs: 3 }, { id: 'QC-01', title: 'Lint passes', status: 'pass', command: 'true', runs: 1 }] } },
-              { label: 'docs', traces: null, manifest: { rules: [{ id: 'QC-01', title: 'Lint passes', status: 'waived', reason: 'no code in this part' }] } }
+              { label: 'app', traces: null, manifest: { contract: 'app@0', runs: 3, rules: [{ id: 'APP-01', title: 'Applied once', status: 'pass', runs: 3 }, { id: 'QC-01', title: 'Lint passes', status: 'pass', command: 'true', runs: 1, inherited: 'repo@1' }] } },
+              { label: 'docs', traces: null, manifest: { contract: 'docs@0', runs: 0, rules: [{ id: 'QC-01', title: 'Lint passes', status: 'waived', reason: 'no code in this part' }] } }
             ]
           }
         ]
@@ -110,14 +109,19 @@ test('pr: a feature whose one part only waives: claims per acceptance criterion,
     ]
   }
   const md = pr.render(report, { from: root })
-  t.ok(md.includes('**AC1: A sent message arrives once.**  ✅  \nproven by app/APP-01 on sync · 3 runs\n'), 'an AC, proven by its rule')
-  t.ok(md.includes('### Also proven\n\n**app/QC-01: Lint passes**  ✅  \nproven by app/QC-01 on `true`\n'))
-  t.ok(md.includes('<details><summary>Not proven here: 1 rule waived</summary>\n\n- docs/QC-01 Lint passes: no code in this part\n\n</details>'))
-  t.ok(md.includes('Review `proof/feat/app/contract.md`, `proof/feat/docs/contract.md` first'))
+  t.ok(md.includes('+   ✔ APP-01  Applied once'), 'each part as proof prints it')
+  t.ok(md.includes('    inherit · repo@1\n+   ✔ QC-01   Lint passes'))
+  t.ok(md.includes('    – QC-01  Lint passes\n             no code in this part'), 'a waiver and why')
+  t.ok(md.includes('<sub>Rules: <code>proof/feat/app/contract.md</code>, <code>proof/feat/docs/contract.md</code>'))
   t.ok(md.includes('- app/login@e2e seed 1: start: `proof/feat/app/.proof/lanes/e2e/runs/r/shots/login/1/start.png`'), 'screenshots listed, not linked')
-  t.ok(md.includes("_Not shown: the screenshots aren't committed."))
+  t.ok(md.includes("_Not shown: the screenshots aren't hosted."))
   const linked = pr.render(report, { from: root, images: 'https://example.com/evidence/' })
-  t.ok(linked.includes('![app/login@e2e seed 1: start](https://example.com/evidence/proof/feat/app/.proof/lanes/e2e/runs/r/shots/login/1/start.png)'))
+  t.ok(linked.includes('<img src="https://example.com/evidence/proof/feat/app/.proof/lanes/e2e/runs/r/shots/login/1/start.png" alt="app/login@e2e seed 1: start" width="420">'))
+  const repoLinked = pr.render(report, { from: root, repo: 'acme/app' })
+  t.ok(repoLinked.includes('<a href="https://github.com/acme/app/blob/' + 'a'.repeat(40) + '/proof/feat/app/contract.md"><code>proof/feat/app/contract.md</code></a>'), 'contracts link to the commit')
+  const carded = pr.render(report, { from: root, card: 'https://example.com/card.svg' })
+  t.ok(carded.startsWith('<!-- proof:start -->\n<a href="https://example.com/card.svg"><img src="https://example.com/card.svg" alt="✔ green: 1 stage, 1 target, nothing failed" width="100%"></a>\n'), 'the output as an image first')
+  t.ok(carded.includes("<details><summary>proof's output, as text</summary>\n\n```diff\n"), 'and as text, folded')
   t.is(pr.render(report, { from: root }), md, 'deterministic')
 })
 
@@ -135,7 +139,7 @@ test('pr: a report for another commit, or a dirty tree, is refused; --stale-ok s
   t.ok(new RegExp(`the report is for ${report}, but HEAD is [0-9a-f]{12}: rerun proof ci \\(or give --stale-ok`).test(r.stderr), r.stderr)
   r = proof(repo.root, [...FROM, '--stale-ok'])
   t.is(r.code, 0)
-  t.ok(r.stdout.includes(`> ⚠️ **Stale**: the report is for ${report}, but HEAD is`))
+  t.ok(r.stdout.includes(`> [!WARNING]\n> **Stale**: the report is for ${report}, but HEAD is`))
   t.ok(/^! stale: /m.test(r.stderr))
   // running ci itself on a dirty tree is refused too
   fs.appendFileSync(path.join(repo.dir, 'link.js'), '// dirty\n')
@@ -144,11 +148,10 @@ test('pr: a report for another commit, or a dirty tree, is refused; --stale-ok s
   t.ok(/commit them first/.test(r.stderr))
 })
 
-test('pr: the block replaces only what is between the markers, or goes after the first section', (t) => {
+test('pr: the block replaces only what is between the markers, or goes at the top', (t) => {
   const block = '<!-- proof:start -->\nnew\n<!-- proof:end -->\n'
   t.is(pr.replaceBlock('## Summary\nhi\n\n<!-- proof:start -->\nold\n<!-- proof:end -->\n\n## Testing\nran it\n', block), '## Summary\nhi\n\n<!-- proof:start -->\nnew\n<!-- proof:end -->\n\n## Testing\nran it\n')
-  t.is(pr.replaceBlock('Intro\n\n## Summary\nhi\n\n## Testing\nran it\n', block), 'Intro\n\n## Summary\nhi\n\n<!-- proof:start -->\nnew\n<!-- proof:end -->\n\n## Testing\nran it\n')
-  t.is(pr.replaceBlock('## Summary\nhi\n', block), '## Summary\nhi\n\n<!-- proof:start -->\nnew\n<!-- proof:end -->\n')
+  t.is(pr.replaceBlock('Intro\n\n## Summary\nhi\n', block), '<!-- proof:start -->\nnew\n<!-- proof:end -->\n\nIntro\n\n## Summary\nhi\n')
   t.is(pr.replaceBlock('', block), '<!-- proof:start -->\nnew\n<!-- proof:end -->\n')
 })
 
@@ -166,13 +169,13 @@ test('pr --update: prints the diff, writes the PR body with gh only with --yes',
   const env = { PROOF_GH: gh }
   let r = proof(repo.root, [...FROM, '--update', 'acme/app#7'], env)
   t.is(r.code, 0, r.stderr)
-  t.ok(/^- old$/m.test(r.stdout) && /^\+ ## 🧾 Proof/m.test(r.stdout), 'the diff')
+  t.ok(/^- old$/m.test(r.stdout) && /^\+ ```diff$/m.test(r.stdout), 'the diff')
   t.ok(/not written: rerun with --yes/.test(r.stdout))
   t.ok(fs.readFileSync(state, 'utf8').includes('\nold\n'), 'nothing written')
   r = proof(repo.root, [...FROM, '--update', 'acme/app#7', '--yes'], env)
   t.is(r.code, 0, r.stderr)
   const body = fs.readFileSync(state, 'utf8')
-  t.ok(body.startsWith('## Summary\nA fix.\n\n<!-- proof:start -->\n## 🧾 Proof  ✅ green'))
+  t.ok(body.startsWith('## Summary\nA fix.\n\n<!-- proof:start -->\n```diff\n  proof ci'))
   t.ok(body.endsWith('<!-- proof:end -->\n\n## Notes\nby hand\n'), 'the rest of the body is untouched')
   t.ok(fs.readFileSync(log, 'utf8').includes('pr edit 7 --repo acme/app --body-file '))
   r = proof(repo.root, [...FROM, '--update', 'acme/app#7', '--yes'], env)

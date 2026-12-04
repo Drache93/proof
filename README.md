@@ -276,21 +276,13 @@ The report lands in the job summary (`$GITHUB_STEP_SUMMARY`).
 
 ### 🧾 The PR's proof block
 
-`proof pr` turns a ci report for the current commit into the block a reviewer reads first: each acceptance criterion in the requirement's words, the rule that proves it, what it was before the change, and the known bug it would have caught; then what isn't proven, trace excerpts and waivers. It refuses a report for another commit, and the same report always gives the same block, so CI can keep it current on every push: `proof pr --from .proof/ci/report.json --update <owner>/<repo>#<n> --yes` replaces only what's between its markers in the PR body (without `--yes`, it prints the diff).
+`proof pr` puts proof's own output at the top of the PR: the ci stages, every rule after the change, before it, and each known bug put back, exactly as the terminal shows it. With `--evidence <branch>` it's drawn as a terminal image, committed with the screenshots to a branch of their own, so the PR shows both inline. Under it, folded: why each new rule failed before the change, with the trace events from that run, and the evidence each passing check judged. It refuses a report for another commit, and the same report always gives the same block, so CI can keep it current on every push:
 
-```markdown
-<!-- proof:start -->
-## 🧾 Proof  ✅ green at e7dbcb403c39 · `proof ci --base origin/main`
+```sh
+proof pr --from .proof/ci/report.json --evidence proof-evidence --update <owner>/<repo>#<n> --yes
+```
 
-**AC2: Every message is applied exactly once, even across a restart**  ✅
-proven by LINK-02 on sync · 30 runs
-↳ before this change: ❌ 28 failing: sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching, expected == 1
-↳ bug put back: lag caught ✅
-
-**AC3: The last release and this one apply the same messages**  ✅
-proven by LINK-04 on compat · mixed lane vs v1.2.1 · 10 runs
-↳ before this change (mixed lane): guard held ✅
-↳ bug put back: renamed-ids caught ✅
+It replaces only what's between its markers in the PR body (at the top when there are none). Without `--yes` it prints the diff and pushes nothing.
 
 ### Also proven
 

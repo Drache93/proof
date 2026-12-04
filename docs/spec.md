@@ -382,44 +382,18 @@ Outputs: `.proof/ci/report.md` (one report: a stage table per target, the proble
 
 ### proof pr
 
-`proof pr [<feature|case>...] [--base <ref>] [--from <report.json>] [--stale-ok] [--images <base-url>] [--out <file>] [--update <owner>/<repo>#<n> [--yes]]` (MCP `proof_pr`) renders the block a reviewer reads first: each claim, whether it's proven, what it was before the change, and which known bug it would have caught. It's built from the contracts (`requirements.md`'s acceptance criteria, the rules, `## Bugs`) and a `proof ci` report for the **current commit**: `--from` reads one (`.proof/ci/report.json`), or without it proof ci runs first (`--base` as for ci). The report records the commit it's for (`commit`) and whether the tree had uncommitted changes (`dirty`); a report for another commit, or a tree with changes (outside `.proof/`), is refused (exit 2), unless `--from … --stale-ok`, which renders it under a ⚠️ **Stale** banner. Exits 1 when the report is red.
+`proof pr [<feature|case>...] [--base <ref>] [--from <report.json>] [--stale-ok] [--evidence <branch> [--remote <remote>]] [--repo <owner/repo>] [--images <base-url>] [--out <file>] [--update <owner>/<repo>#<n> [--yes]]` (MCP `proof_pr`) renders the block a reviewer reads first. It comes from a `proof ci` report for the **current commit**: `--from` reads one (`.proof/ci/report.json`), or without it proof ci runs first (`--base` as for ci). The report records the commit it's for (`commit`) and whether the tree had uncommitted changes (`dirty`); a report for another commit, or a tree with changes (outside `.proof/`), is refused (exit 2), unless `--from … --stale-ok`, which renders it under a **Stale** warning. Exits 1 when the report is red.
 
-````markdown
-<!-- proof:start -->
-## 🧾 Proof  ✅ green at e7dbcb403c39 · `proof ci --base origin/main`
+The block is proof's own output, nothing rewritten:
 
-**AC2: Every message is applied exactly once, even across a restart**  ✅
-proven by LINK-02 on sync · 30 runs
-↳ before this change: ❌ 28 failing: sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching, expected == 1
-↳ bug put back: lag caught ✅
+- **proof's output, as it prints it**: proof ci's stages, then for each target its rules after the change (grouped as `proof run` groups them: own rules, each rule set, waivers with their reasons), before the change, and each known bug put back, then the verdict. With `--evidence <branch>` it's an image: the text drawn as a terminal (SVG), committed to that branch under `<commit>/proof.svg` and shown from `https://github.com/<repo>/blob/<branch>/…?raw=true`, which GitHub serves to anyone who can read the repo. Without, it's a ```` ```diff ```` block, which GitHub colours: ✔ lines green, ✘ and gap lines red.
+- **Screenshots** (`report.shots`), inline, two to a row: from the evidence branch (`<commit>/shots/…`), or from `--images <base-url>` where they're hosted already; without either, their paths, with a note that they aren't shown.
+- Folded `<details>`: **why each rule fails**, for a rule not met now and for each new rule at the base: the scenario, seed and line, the check, what was wrong, and the trace events of the types its check names from that run; **the trace events each passing check judged** (up to 8, from its first passing run); and, when the output is an image, **proof's output as text**.
+- The last line links the contracts at the report's commit (when the repo is known: `--repo`, `--update`, or the remote), and the command to rerun it.
 
-**AC3: The last release and this one apply the same messages**  ✅
-proven by LINK-04 on compat · mixed lane vs v1.2.1 · 10 runs
-↳ before this change (mixed lane): guard held ✅
-↳ bug put back: renamed-ids caught ✅
+The evidence branch is written with git plumbing in a temporary index: the checkout, its index and its branches are never touched. It only grows, one folder per commit, and is pushed only with `--update … --yes`. Without `--yes` the commit is made locally and the block points where the files will be.
 
-### Also proven
-
-**LINK-01: A dropped connection is handled, closed once, and then left alone**  ✅
-proven by LINK-01 on sync · 30 runs
-↳ before this change: guard held ✅
-
-<details><summary>Evidence: the trace events each check judged</summary> … </details>
-<details><summary>Not proven here: 1 rule waived</summary> … </details>
-
-Review `proof/linking/app/contract.md` first: if the rules say the right thing and they're green, the change is proven.
-<!-- proof:end -->
-````
-
-- **Header**: ✅ green or ❌ red (and the stage it stopped at) at the report's commit, and the ci command.
-- **One claim per acceptance criterion**, in the requirement's own words, ✅ when every rule covering it is met, ❌ when one isn't, ⚠️ when one is a gap or can't run (or no rule covers it). Under it, for each rule: what proves it (its scenarios, the lanes it ran on with their builds, the run count, or its `check: cmd`), or its first failing line; `↳ before this change` (❌ and the first failing line for a new rule, guard held, met too, can't run at the base) when ci ran before; and `↳ bug put back: <name> caught ✅` (or missed ❌) for each bug the rule catches. Rules covering no criterion go under **Also proven** in the same form; with no `requirements.md`, every rule is a claim. When red, failing claims come first.
-- **Screenshots** (`report.shots`): with `--images <base-url>`, inline images from where they're hosted (an evidence branch, an artifact), at `<base-url>/<path from the repo root>`; without, their paths, with a note that they aren't shown (a relative link only works for a committed file, and screenshots don't belong in the code branch).
-- **⚠️ Not proven**: gaps, rules that can't run and unproven ones, one line each, outside any `<details>`.
-- `<details>` **Evidence**: per proven rule (those covering a criterion; every one when there are none), up to 8 trace events of the types its check names, from the first passing run's trace (the first scenario, lowest seed). Left out when the traces aren't on disk.
-- `<details>` **Not proven here: N rules waived**: one line each with its reason.
-- The last line names the contracts to review first.
-
-**The same report gives the same block**, byte for byte, so CI can render it on every push. `--update <owner>/<repo>#<n>` reads the PR body with `gh` (`PROOF_GH` names another binary), replaces what's between `<!-- proof:start -->` and `<!-- proof:end -->` (or, without markers, puts the block after the body's first `## ` section, or at the end), never touching the rest, and prints the diff. It writes (`gh pr edit --body-file`) only with `--yes`. The MCP tool `proof_pr` only returns the markdown: an agent shows it to the user, who decides whether it goes in the PR.
+**The same report gives the same block**, byte for byte, so CI can render it on every push. `--update <owner>/<repo>#<n>` reads the PR body with `gh` (`PROOF_GH` names another binary), replaces what's between `<!-- proof:start -->` and `<!-- proof:end -->` (or, without markers, puts the block at the top), never touching the rest, and prints the diff. It writes (`gh pr edit --body-file`) only with `--yes`. The MCP tool `proof_pr` only returns the markdown: an agent shows it to the user, who decides whether it goes in the PR.
 
 After `proof ci` in a workflow:
 
@@ -427,8 +401,8 @@ After `proof ci` in a workflow:
       - name: proof pr
         if: always() && github.event_name == 'pull_request'
         env:
-          GH_TOKEN: ${{ github.token }}     # the job needs permissions: pull-requests: write
-        run: node .proof-tool/bin.js pr --from .proof/ci/report.json --update ${{ github.repository }}#${{ github.event.number }} --yes
+          GH_TOKEN: ${{ github.token }}     # the job needs permissions: pull-requests: write, contents: write
+        run: node .proof-tool/bin.js pr --from .proof/ci/report.json --evidence proof-evidence --update ${{ github.repository }}#${{ github.event.number }} --yes
 ```
 
 ### A CI recipe
@@ -565,7 +539,7 @@ A second run is compared with the first: a rule that was met and now isn't gets 
 | `proof run <case> --lane <name> [--fresh]` | `proof_run` with `lane`, `fresh` | Runs the rules on one lane (see [Lanes](#lanes)): its builds, services, sandbox and shots. Its manifest goes under `.proof/lanes/<lane>/`. A lane that can't run here makes its rules can't run, not failed |
 | `proof ci [<target>...] [--profile <name>] [--e2e] [--base <ref>]` | `proof_ci` | Every stage of a profile in order, stopping at the first that fails; one report (see [proof ci](#proof-ci)). Exits 0 green, 1 red, 2 usage or config error |
 | `proof prove <case\|feature> [--base <ref>] [--strict] [--seeds n] [--mode]` | `proof_prove` | After, before (with `--base`) and every bug, in one manifest. Exits 1 when a rule isn't met after, a rule regressed, a guard isn't met before, or a bug is missed; with `--strict`, also for a rule met before the change and a stale or unavailable bug (otherwise warnings) |
-| `proof pr [<target>...] [--from <report.json>] [--update <owner/repo>#<n> --yes]` | `proof_pr` (markdown only) | The PR's proof block from a ci report for the current commit (see [proof pr](#proof-pr)) |
+| `proof pr [<target>...] [--from <report.json>] [--evidence <branch>] [--update <owner/repo>#<n> --yes]` | `proof_pr` (markdown only) | The PR's proof block: proof's output from a ci report for the current commit, as an image with `--evidence` (see [proof pr](#proof-pr)) |
 | `proof bug add <case> <name> --fix <sha> --caught-by ID[,ID] [--base <ref>]` | `proof_bug_add` | Adds a `fix <sha>` row to `## Bugs` |
 | `proof bug save <case> <name> --from <patch> \| --staged \| --diff <ref> [--caught-by] [--ref <branch>]` | `proof_bug_save` | Saves the patch to the `proof-bugs` branch and adds a `ref <name>` row |
 | `proof check <case\|contract.md> <trace...> [--rule ID] [--mode]` | `proof_check` | Checks rules against existing traces, for example from a real run |

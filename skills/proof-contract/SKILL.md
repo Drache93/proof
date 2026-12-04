@@ -186,7 +186,7 @@ proof run <feature>                  # the baseline: expect can't-run for unwrit
 
 Once the code is written, `proof ci --base origin/main` is the check before the PR is done: lint, every rule met on every lane, the new rules not met before the change, the guards met, every bug caught (`proof prove <feature> --base origin/main` is the same for one feature without the other lanes).
 
-When the PR is ready, `proof pr` (MCP `proof_pr`) renders its proof block from the ci report for that commit: each acceptance criterion, the rule that proves it, before the change, and the bug it would have caught. Show it to the user, who decides whether it goes in the PR (`proof pr --update <owner>/<repo>#<n>`); don't write PR text about proof by hand. That's why ACs are worded for a reviewer and every rule says what it `covers`.
+When the PR is ready, `proof pr` (MCP `proof_pr`) renders its proof block from the ci report for that commit: proof's own output at the top of the PR (every rule after the change, before it, and each known bug put back), the screenshots, and why each new rule failed before. Show it to the user, who decides whether it goes in the PR (`proof pr --evidence proof-evidence --update <owner>/<repo>#<n>`); don't write PR text about proof by hand. That's why rule titles are worded for a reviewer: they're what the reviewer reads.
 
 `lint` must show no errors: every AC covered, every answer-set rule answered or waived, every check parses, every event declared, every check has a scenario. Warnings for blocked rules are expected until the open questions are answered.
 
