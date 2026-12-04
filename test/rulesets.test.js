@@ -353,3 +353,94 @@ test('proof rules reads a git set through the cache, and offline from it', (t) =
     t.exception(() => rulesFor(parts), /isn't cached and PROOF_OFFLINE=1/)
   })
 })
+
+test('a contract reads the same before and after a markdown formatter (prettier, oxfmt)', (t) => {
+  const compact = `# Contract: fmt@1
+
+## Events
+
+| Event | Emitted by | Data |
+|---|---|---|
+| \`msg.sent\` | phone | \`id\` |
+| \`msg.applied\` | mac | \`id\`, \`key\` (volatile) |
+
+## Rules
+
+### FMT-01: Every message is applied once
+- proof: determinism
+- scenario: sync
+- seeds: 5
+
+\`\`\`ruby check
+forall msg.sent {id: $id}:
+  once msg.applied {id: $id}
+\`\`\`
+
+### SET-02: answered elsewhere
+- proof: human
+
+## Waivers
+- SET-03: no chaos here
+
+## Bugs
+
+| Bug | From | Caught by |
+|---|---|---|
+| lost | fix 3e1a9c0b72d4 | FMT-01 |
+`
+  // what prettier and oxfmt leave: blank lines after headings, padded and aligned tables
+  const formatted = `# Contract: fmt@1
+
+## Events
+
+| Event         | Emitted by | Data                       |
+| ------------- | ---------- | -------------------------- |
+| \`msg.sent\`    | phone      | \`id\`                       |
+| \`msg.applied\` | mac        | \`id\`, \`key\` (volatile)     |
+
+## Rules
+
+### FMT-01: Every message is applied once
+
+- proof: determinism
+- scenario: sync
+- seeds: 5
+
+\`\`\`ruby check
+forall msg.sent {id: $id}:
+  once msg.applied {id: $id}
+\`\`\`
+
+### SET-02: answered elsewhere
+
+* proof: human
+
+## Waivers
+
+- SET-03: no chaos here
+
+## Bugs
+
+| Bug  | From             | Caught by |
+| :--- | ---------------- | --------- |
+| lost | fix 3e1a9c0b72d4 | FMT-01    |
+`
+  const shape = (c) => ({
+    name: c.name,
+    events: [...c.events.declared],
+    volatile: [...c.events.volatile],
+    rules: c.rules.map((r) => ({ id: r.id, title: r.title, fields: r.fields, check: r.check && r.check.source, seeds: r.seeds, gap: r.gap })),
+    waivers: [...c.waivers],
+    bugs: c.bugs.map((b) => ({ name: b.name, from: b.from, caughtBy: b.caughtBy, problem: b.problem }))
+  })
+  t.alike(shape(parseContract(formatted, 'formatted.md')), shape(parseContract(compact, 'compact.md')))
+  t.is(parseContract(formatted).bugs.length, 1)
+  t.alike(parseContract(formatted).rules[0].fields, { proof: 'determinism', scenario: 'sync', seeds: '5' })
+
+  // proof bug add writes its rows in the padded form a formatter keeps
+  const dir = tmpdir(t, 'proof-fmt-')
+  const file = path.join(dir, 'contract.md')
+  fs.writeFileSync(file, '# Contract: fmt@1\n')
+  require('../lib/bugs').writeRow(file, { name: 'lost', from: 'fix 3e1a9c0b72d4', caughtBy: ['FMT-01'] })
+  t.ok(fs.readFileSync(file, 'utf8').endsWith('## Bugs\n\n| Bug | From | Caught by |\n| --- | --- | --- |\n| lost | fix 3e1a9c0b72d4 | FMT-01 |\n'))
+})

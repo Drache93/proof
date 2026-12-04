@@ -94,10 +94,13 @@ Rules that depend on an answer get `- blocked on: open question N` (can't be dec
 
 ## 5. Rules
 
-One `###` heading per rule: `### AREA-NN: one-line statement`, then fields, then the check.
+One `###` heading per rule: `### AREA-NN: one-line statement`, then a blank line, the fields, and the check.
+
+**Contracts are ordinary markdown, formatted by the repo's formatter** (prettier, oxfmt, dprint): write them the way it leaves them, so formatting a contract never changes it. A blank line between a heading and the list or table under it, `-` bullets, and table separators padded like `| --- | --- |`. proof reads either form, so a formatter pass is safe; run the repo's formatter on the contract before linting.
 
 ````markdown
 ### JOB-11: A waiting run starts on its device once that device is back, and only then
+
 - proof: internals, determinism
 - covers: AC3
 - scenario: pick-offline-wait
@@ -138,7 +141,7 @@ How to write good ones:
 Check language cheat sheet (full grammar in `docs/spec.md`):
 
 | Write | Means |
-|---|---|
+| --- | --- |
 | `expect P` / `once P` / `never P` | at least once / exactly once / not at all |
 | `never P until Q` | no P before the first Q |
 | `P before Q` | every Q has an earlier P with the same bindings |
@@ -156,7 +159,7 @@ When the feature fixes bugs, or risks bugs that have happened before, list them 
 ## Bugs
 
 | Bug | From | Caught by |
-|---|---|---|
+| --- | --- | --- |
 | lost-ack | fix 3e1a9c0b72d4 | SYNC-02 |
 | double-close | ref double-close | CONN-01, CONN-03 |
 ```

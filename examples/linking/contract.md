@@ -5,7 +5,7 @@ A toy phone-to-mac link ([link.js](link.js)), with the shape of two bugs a real 
 ## Events
 
 | Event | Emitted by | Data |
-|---|---|---|
+| --- | --- | --- |
 | `conn.opened` | phone | `conn`, `peer` |
 | `conn.error_handled` | phone | `conn` |
 | `conn.closed` | phone | `conn` |
@@ -71,7 +71,7 @@ forall msg.applied {id: $id} on old-mac:
 The bugs these rules exist to catch. Each runs on the lanes of the rules that catch it: renamed-ids is caught on the mixed lane only, where the last build (`OLD`) meets the code with the bug put back. Here they are small patch files, because this example lives inside proof's own repo. In a real repo, name the commit that fixed the bug (`fix <sha>`), or save the patch to the `proof-bugs` branch with `proof bug save` (`ref <name>`), so main never carries them.
 
 | Bug | From | Caught by |
-|---|---|---|
+| --- | --- | --- |
 | lag | bugs/lag.patch | LINK-02 |
 | no-error-listener | bugs/no-error-listener.patch | LINK-01 |
 | renamed-ids | bugs/renamed-ids.patch | LINK-04 |

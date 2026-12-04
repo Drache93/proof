@@ -134,7 +134,7 @@ Read the trace and the bug is plain: `m0` is applied at event 3, the mac restart
 A feature usually has scenarios at more than one level, and the same contract judges them all:
 
 | Level | What's real | What's faked | Good for |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Logic | one component's code | its neighbours | fast, many seeds, every branch |
 | Integration | several real components, a local network | external services | ordering, faults, convergence, under chaos |
 | End to end | the real app, as a user drives it | nothing, or almost nothing | that it all fits, with screenshots as evidence |
@@ -186,7 +186,7 @@ The bugs are listed in the contract, with the rules that must catch them:
 ## Bugs
 
 | Bug | From | Caught by |
-|---|---|---|
+| --- | --- | --- |
 | lost-ack | fix 3e1a9c0b72d4 | SYNC-02 |
 | double-close | ref double-close | CONN-01, CONN-03 |
 ```

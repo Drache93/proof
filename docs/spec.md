@@ -7,7 +7,7 @@ proof ships no rules and no project data. A repo keeps its contracts beside the 
 ## Pieces
 
 | Piece | What it is | Who depends on it |
-|---|---|---|
+| --- | --- | --- |
 | `proof/trace` | An event emitter, a few dozen lines with no dependencies. Off by default, and close to free when off. | The code under test and the scenarios |
 | `proof` | The checker: reads traces, runs rules, diffs, writes manifests. Command line and MCP. | Agents, CI and developers. The app never depends on it. |
 | bugbear | Unchanged. Its logs carry the trace position when one exists, so a probe line can be lined up with a trace step. | Developers and agents while debugging |
@@ -35,7 +35,7 @@ A trace is NDJSON, one event per line:
 ```
 
 | Field | Meaning | In the hash |
-|---|---|---|
+| --- | --- | --- |
 | `v` | Format version | yes |
 | `seq` | Position in this file. In a simulation it's the true global order; in a real run it's only the order lines were merged in | strict hash only |
 | `actor` | Logical device or process name. A real run maps real device ids onto the contract's actor names (`phone`, `laptop`, …) | yes |
@@ -66,6 +66,7 @@ A contract is a markdown file. Each rule is an `###` heading followed by fields 
 
 ````markdown
 ### JOB-07: A job sent to an offline device waits, then runs there
+
 - proof: internals, determinism
 - applies: a job whose target device is offline when it is sent
 - scenario: offline-target
@@ -78,6 +79,7 @@ forall run.queued {run: $r, device: $d} where device.offline {device: $d}:
 ```
 ````
 
+- A contract is ordinary markdown and may be formatted by the repo's formatter (prettier, oxfmt): a blank line between a heading and its fields, `-`, `*` or `+` bullets, and padded or aligned table separators (`| --- | --- |`) all read the same. `proof bug add` and `bug save` write rows in that padded form.
 - The fence is ```` ```ruby check ```` (or plain ```` ```check ````). GitHub picks the highlighter from the first word, and Ruby's highlighter suits the syntax: `key:` comes out like a symbol, `$var` like a global, and `#` starts a comment. proof only looks for the word `check`.
 - `proof` is one or more of `determinism`, `internals`, `real-run` or `human`. A `human` rule with no check is a **gap** in the contract: it is reported as not met (see [Results](#results)) until its check is written. A rule needing a person's eyes is closed by naming what they'd look for and checking that: an event, a command's exit code, a check on screenshots or e2e evidence. A `human` rule that does have a check is checked like any other.
 - `guard: <what it guards>` marks a rule about behaviour that existed before the change and must not break. `proof prove --base` expects a guard to be met before the change as well as after, and every other rule not to be (see [Bugs and variants](#3c-bugs-and-variants)).
@@ -104,7 +106,7 @@ proof ships no rules. Rules shared across features live in **rule sets**, markdo
 ```
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | `from` | A path to the set's file, or with `ref`, a git URL |
 | `ref` | A full 40-character commit sha. A branch or tag is refused: a set must not change under a contract without a PR |
 | `path` | The set's file in that repo |
@@ -142,7 +144,7 @@ type {field: value, field: $var, field: _} on actor-or-$var
 Clauses, each on its own line. All of them must hold.
 
 | Clause | Holds when |
-|---|---|
+| --- | --- |
 | `expect P` | P happens at least once |
 | `once P` | P happens exactly once |
 | `never P` | P never happens |
@@ -172,7 +174,7 @@ forall peer.dropped {peer: $p}:
 Each rule gets one result per run:
 
 | Result | Meaning |
-|---|---|
+| --- | --- |
 | `pass` | Every clause holds on every seed |
 | `fail` | At least one seed breaks a clause. The result gives the seed, the clause, and the first event that breaks it (or the end of the trace for `expect`/`once`) |
 | `unproven` | Real-run ordering couldn't be established (see section 2) |
@@ -194,7 +196,7 @@ A feature is a folder with `requirements.md` and one subfolder per part, each a 
 A rule that passes might have passed before the change too, or pass whatever the code does. **Variants** run the same contract against another version of the code, with what must fail stated in advance. It's mutation testing with real, curated bugs.
 
 | Variant | The code | The contract and scenarios | Expected |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | after | as it is | as they are | every rule met |
 | before | the base ref's | as they are now, laid over the old code | the change's new rules not met (fail, crash or can't run); guards met. A rule that isn't a guard and is met before and after "tests nothing this change adds" and is flagged |
 | bug | as it is, with one known bug put back | as they are | the rules that claim to catch it not met. A bug whose rules are all met is **missed** |
@@ -205,7 +207,7 @@ A rule that passes might have passed before the change too, or pass whatever the
 ## Bugs
 
 | Bug | From | Caught by |
-|---|---|---|
+| --- | --- | --- |
 | lost-ack | fix 3e1a9c0b72d4 | SYNC-02 |
 | double-close | ref double-close | CONN-01, app/APP-03 |
 ```
@@ -215,7 +217,7 @@ A rule that passes might have passed before the change too, or pass whatever the
 - **From**, where the patch comes from. **Git history is the store**, so main stays small:
 
 | From | Is | Stored |
-|---|---|---|
+| --- | --- | --- |
 | `fix <sha>` | The reverse of the commit that fixed the bug: `git diff <sha> <sha>^`, leaving out the contract's own files (below). The default and the recommendation | Nothing: worked out each time it runs |
 | `ref <name>` | `<name>.patch` on the `proof-bugs` branch, at `<feature>/<part>/<name>.patch` (or `<case>/<name>.patch`), read with `git show`. For a bug that isn't one commit's reverse: made by hand, or a fix whose reverse no longer applies | An orphan branch, off main. `"bugsRef"` in the part's `proof.json` names another branch |
 | `<path>.patch` | A patch file in the repo, relative to the contract | In main: lint warns that it grows main with every bug, and errors above 64 KB. Fit for an example, not a real repo |
@@ -273,7 +275,7 @@ Named versions of the repo, in `proof.json` (the same config walk as rule sets: 
 ```
 
 | `ref` | Is |
-|---|---|
+| --- | --- |
 | any commit, branch or tag | that commit |
 | `merge-base:<ref>` | where HEAD and `<ref>` parted: the code the PR started from |
 | `latest-tag:<glob>` | the highest-versioned tag matching `<glob>` (version order, so `v1.10.0` beats `v1.9.0`) reachable from HEAD |
@@ -295,7 +297,7 @@ How scenarios run. Every part has three built-in lanes: **after** (the default: 
 ```
 
 | Field | Means |
-|---|---|
+| --- | --- |
 | `builds` | `{ "<NAME>": "<build>" }`: each build's folder (the repo root of its checkout) goes to the scenarios as `PROOF_BUILD_<NAME>`. `PROOF_BUILD_HEAD` is always the code as it is, so a scenario finds a file in an old build with `path.join(PROOF_BUILD_OLD, path.relative(PROOF_BUILD_HEAD, file))` |
 | `scenarios` | a glob (`*`, `?`) or a list: the scenarios the lane runs. A lane with its own `command` and a list runs those names whether or not a file exists |
 | `command`, `cwd`, `timeout`, `seeds`, `parallel` | override the part's. A lane's `seeds` replaces each rule's |
@@ -369,7 +371,7 @@ lint → after → before → bugs → the profile's other lanes, in its order �
 ```
 
 | Stage | Fails when |
-|---|---|
+| --- | --- |
 | lint | a contract has a lint error (lanes included). Its warnings are ci warnings: under the stage, in report.json's `warnings`, in report.md's Warnings and in `proof_ci`'s result |
 | after | a rule on the after lane isn't met or is a gap (can't run counts, as in prove, except a scenario that exits 77), or a rule regressed from the baseline |
 | before | a guard isn't met before the change, or a rule was met before and isn't now; a rule met before too, or one whose lane can't run at the base, is a warning. Rules on the after lane and on the profile's other lanes are judged, each on its lane |
@@ -452,7 +454,7 @@ A scenario is any command that drives the real code under test and writes a trac
 Contracts: myapp-core@0, jobs-offline-core@0 · proof 0.1 · trace v1
 
 | Rule | Status | Proof |
-|---|---|---|
+| --- | --- | --- |
 | JOB-04 choice is per device, not synced | ✅ met | 50 seeds, causal hash 3e1a… |
 | JOB-07 offline target waits | ❌ not met | seed 12: run.started on phone before device.online (event 31) |
 | JOB-01 picker sits below composer | 🚧 gap | no check: write one (…) |
@@ -488,7 +490,7 @@ A second run is compared with the first: a rule that was met and now isn't gets 
 ## 6. Command line and MCP
 
 | Command line | MCP tool | Does |
-|---|---|---|
+| --- | --- | --- |
 | `proof cases` | `proof_cases` | Lists cases and features, and the counts of each one's last run |
 | `proof run <case> [--rule ID,ID] [--seeds n] [--mode strict\|causal] [--rebaseline]` | `proof_run` | Runs scenarios and checks, writes the manifest, returns the summary and every failure with its seed, and every gap. Exits 1 when a rule is not met, is a gap, or regressed |
 | `proof run <case> --at <ref> \| --bug <name> (repeatable) \| --bugs` | `proof_run` with `at`, `bug`, `bugs` | Runs a variant: the code as of `<ref>` with the current contract, or with a bug from `## Bugs` put back. Prints each variant's rules and, for a bug, caught or missed. Exits 1 when a rule is not met or a bug is stale or unavailable |
