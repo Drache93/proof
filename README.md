@@ -2,6 +2,8 @@
 
 Executable contracts. A feature's contract is a markdown file of numbered rules; each rule has a small check that runs against event traces from seeded scenario runs. `proof run` turns that into an evidence manifest for the PR: met, not met (with the failing seed and event), unproven, can't run, or human.
 
+![A terminal session: proof lint, proof run with every rule met, then a bug put back and caught, and the manifest a PR carries](docs/demo.svg)
+
 It's the sibling to [bugbear](https://github.com/Drache93/bugbear): proof says *what broke*, bugbear shows *why*.
 
 proof is a generic tool: it ships no rules and no project data. A repo keeps its contracts under `proof/<feature>/<part>/`, beside the code they prove, and its `proof/proof.json` lists the rule sets it holds itself to.
@@ -25,6 +27,7 @@ proof replay examples/linking sync 1 --times 5
 proof step <trace> 8                         # the events around the failure
 proof run examples/linking --rule LINK-02 --json   # machine-readable, never coloured
 proof --help                                 # every command; proof <command> --help for its flags
+node scripts/demo.js                         # re-record docs/demo.svg from the real CLI
 npm test                                     # the tests, under brittle (brittle-node test/*.test.js)
 ```
 
