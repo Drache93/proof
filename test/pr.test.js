@@ -33,10 +33,12 @@ test("pr: green, from a report for this commit: proof's output as it prints it, 
   const md = r.stdout
   t.ok(md.startsWith('<!-- proof:start -->\n```diff\n  proof ci  pr · 1 target · lint → after → before (HEAD~1) → bugs → mixed'), 'opens with proof ci as it prints')
   t.ok(md.includes('\n+   ✔ LINK-02  Every message is applied exactly once, even across a restart\n'), 'met lines are green')
-  t.ok(md.includes('\n+   ✔ lag                caught by LINK-02\n'), 'the bugs it catches')
+  t.ok(md.includes('\n               now     met · scenario sync · 30 runs\n               before  not met · sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching, expected == 1,\n'), 'how it is met now, and why it failed before')
+  t.ok(md.includes('               bug     catches lag (bugs/lag.patch): put back, this rule fails\n'), 'the bugs it catches')
+  t.ok(md.includes('               before  met · guard: dropped connections were handled'), 'a guard')
+  t.ok(md.includes('               now     met · mixed lane · scenario compat · 10 runs\n'), 'a lane')
   t.ok(md.includes('\n+ ✔ green: 5 stages, 1 target, nothing failed'))
-  t.ok(md.includes('<details><summary>Why LINK-02 fails on <code>HEAD~1</code></summary>\n\n```diff\n  sync seed 1, line 41\n- once msg.applied {id: $id}\n- 2 matching, expected == 1, msg.applied on mac (event 8)\n```'))
-  t.ok(/What the code did there:\n\n```text\n +\d+ +phone +msg\.sent/.test(md), 'the trace it failed on before the change')
+  t.absent(md.includes('Why LINK-02'), 'before is in the output, once')
   t.ok(/\*\*LINK-03\*\*, sync seed 1:\n\n```text\n +\d+ +sim +fault\.restart/.test(md), 'a trace excerpt from the passing run')
   t.ok(/<sub>Rules: <code>linking\/contract\.md<\/code> · rerun: <code>proof ci linking --base HEAD~1<\/code> · proof [\d.]+<\/sub>\n<!-- proof:end -->\n$/.test(md))
   t.is(proof(repo.root, FROM).stdout, md, 'deterministic')
@@ -53,7 +55,7 @@ test('pr: red shows the failing rule red, says why it fails, and exits 1', (t) =
   t.is(r.code, 1)
   t.ok(r.stdout.includes('\n-   ✘ LINK-02  Every message is applied exactly once, even across a restart\n'), 'not met lines are red')
   t.ok(/\n- ✘ red: \d+ problems? at after/.test(r.stdout))
-  t.ok(r.stdout.includes('<details><summary>Why LINK-02 fails on this PR</summary>\n\n```diff\n  sync seed 1, line 41\n- once msg.applied {id: $id}\n'))
+  t.ok(r.stdout.includes('-   ✘ LINK-02  Every message is applied exactly once, even across a restart\n               now     not met · sync seed 1: line 41 `once msg.applied {id: $id}`'), 'why it fails, under it')
 })
 
 test("pr: gaps and rules that can't run show as proof prints them", (t) => {
@@ -109,9 +111,9 @@ test('pr: a feature: contracts linked at the commit, screenshots inline when hos
     ]
   }
   const md = pr.render(report, { from: root })
-  t.ok(md.includes('+   ✔ APP-01  Applied once'), 'each part as proof prints it')
-  t.ok(md.includes('    inherit · repo@1\n+   ✔ QC-01   Lint passes'))
-  t.ok(md.includes('    – QC-01  Lint passes\n             no code in this part'), 'a waiver and why')
+  t.ok(md.includes('+   ✔ APP-01  Applied once\n              now     met · scenario sync · 3 runs\n'), 'each part as proof prints it, with how')
+  t.ok(md.includes('    inherit · repo@1\n+   ✔ QC-01   Lint passes\n              now     met · cmd true\n'))
+  t.ok(md.includes('    – QC-01  Lint passes\n             waived  no code in this part'), 'a waiver and why')
   t.ok(md.includes('<sub>Rules: <code>proof/feat/app/contract.md</code>, <code>proof/feat/docs/contract.md</code>'))
   t.ok(md.includes('- app/login@e2e seed 1: start: `proof/feat/app/.proof/lanes/e2e/runs/r/shots/login/1/start.png`'), 'screenshots listed, not linked')
   t.ok(md.includes("_Not shown: the screenshots aren't hosted."))

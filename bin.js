@@ -278,7 +278,7 @@ async function ciCommand({ flags, positionals }) {
     live.stop()
   }
   out(r, asJson, (v) => {
-    let t = '\n'
+    let t = T.story(v) + '\n'
     if (v.pinned.length) t += s.yellow(`! pinned ${v.pinned.length} failing fresh seed${v.pinned.length === 1 ? '' : 's'}: commit pinned-seeds.json, and every run after runs them`) + '\n'
     t += T.ciVerdict(v, proof.ci.redCount)
     t += s.dim(`report  ${path.relative(process.cwd(), v.files.md) || v.files.md}`) + '\n'
