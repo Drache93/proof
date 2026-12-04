@@ -155,7 +155,7 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l22" opacity="0"><text x="16" y="177"></text></g>
 <g class="l23" opacity="0"><text x="16" y="196"><tspan>  </tspan><tspan font-weight="bold">LINK-01</tspan><tspan>  </tspan><tspan opacity="0.6">check </tspan><tspan>  A dropped connection is handled, closed once, and then left alone</tspan></text></g>
 <g class="l24" opacity="0"><text x="16" y="215"><tspan>  </tspan><tspan font-weight="bold">LINK-02</tspan><tspan>  </tspan><tspan opacity="0.6">check </tspan><tspan>  Every message is applied exactly once, even across a restart</tspan></text></g>
-<g class="l25" opacity="0"><text x="16" y="234"><tspan>  </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  </tspan><tspan opacity="0.6">human </tspan><tspan>  The link feels instant</tspan></text></g>
+<g class="l25" opacity="0"><text x="16" y="234"><tspan>  </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  </tspan><tspan opacity="0.6">check </tspan><tspan>  A restarted mac asks once for what it hasn't saved</tspan></text></g>
 <g class="l26" opacity="0"><text x="16" y="253"><tspan>  </tspan><tspan font-weight="bold">LINK-04</tspan><tspan>  </tspan><tspan opacity="0.6">check </tspan><tspan>  The last version and this one apply the same messages</tspan></text></g>
 <g class="l27" opacity="0"><text x="16" y="272"></text></g>
 <g class="l28" opacity="0"><text x="16" y="291"><tspan fill="#ffd166">! no requirements.md next to the contract, so coverage is not checked</tspan></text></g>
@@ -163,12 +163,12 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l30" opacity="0"><text x="16" y="329"><tspan></tspan><tspan fill="#ffd166">branch (proof bug save)</tspan></text></g>
 <g class="l31" opacity="0"><text x="16" y="348"><tspan fill="#ffd166">! bug no-error-listener: a patch file in the repo grows main with every bug; prefer fix &lt;sha&gt;, or the</tspan></text></g>
 <g class="l32" opacity="0"><text x="16" y="367"><tspan></tspan><tspan fill="#ffd166">proof-bugs branch (proof bug save)</tspan></text></g>
-<g class="l33" opacity="0"><text x="16" y="386"><tspan fill="#ffd166">! event conn.opened is declared but no rule uses it</tspan></text></g>
-<g class="l34" opacity="0"><text x="16" y="405"><tspan fill="#ffd166">! event msg.resent is declared but no rule uses it</tspan></text></g>
-<g class="l35" opacity="0"><text x="16" y="424"><tspan fill="#ffd166">! event sync.requested is declared but no rule uses it</tspan></text></g>
-<g class="l36" opacity="0"><text x="16" y="443"><tspan fill="#ffd166">! event fault.restart is declared but no rule uses it</tspan></text></g>
+<g class="l33" opacity="0"><text x="16" y="386"><tspan fill="#ffd166">! bug renamed-ids: a patch file in the repo grows main with every bug; prefer fix &lt;sha&gt;, or the</tspan></text></g>
+<g class="l34" opacity="0"><text x="16" y="405"><tspan></tspan><tspan fill="#ffd166">proof-bugs branch (proof bug save)</tspan></text></g>
+<g class="l35" opacity="0"><text x="16" y="424"><tspan fill="#ffd166">! event conn.opened is declared but no rule uses it</tspan></text></g>
+<g class="l36" opacity="0"><text x="16" y="443"><tspan fill="#ffd166">! event msg.resent is declared but no rule uses it</tspan></text></g>
 <g class="l37" opacity="0"><text x="16" y="462"></text></g>
-<g class="l38" opacity="0"><text x="16" y="481"><tspan fill="#5fd38d">✔ no errors</tspan><tspan fill="#ffd166"> · 7 warnings</tspan></text></g>
+<g class="l38" opacity="0"><text x="16" y="481"><tspan fill="#5fd38d">✔ no errors</tspan><tspan fill="#ffd166"> · 6 warnings</tspan></text></g>
 <g class="l39" opacity="0"><rect x="10" y="502" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="502" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="519">→ No errors. Patch files suit only an example; the other warnings are events no rule checks.</text></g>
 <g class="l40" opacity="0"><text class="cap" x="26" y="55">proof run runs the seeded scenarios and checks every rule against their traces.</text><text class="cap" x="26" y="76">The first full run is saved as the baseline.</text></g>
 <g class="l41" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">2 / 3</text></g>
@@ -206,11 +206,11 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l73" opacity="0"><text x="16" y="196"><tspan>  </tspan><tspan opacity="0.6">toy-linking@0</tspan></text></g>
 <g class="l74" opacity="0"><text x="16" y="215"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-01</tspan><tspan>  A dropped connection is handled, closed once, and then left alone</tspan></text></g>
 <g class="l75" opacity="0"><text x="16" y="234"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-02</tspan><tspan>  Every message is applied exactly once, even across a restart</tspan></text></g>
-<g class="l76" opacity="0"><text x="16" y="253"><tspan>  </tspan><tspan fill="#6ea8fe">◉</tspan><tspan> </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  The link feels instant</tspan></text></g>
+<g class="l76" opacity="0"><text x="16" y="253"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  A restarted mac asks once for what it hasn't saved</tspan></text></g>
 <g class="l77" opacity="0"><text x="16" y="272"></text></g>
-<g class="l78" opacity="0"><text x="16" y="291"><tspan fill="#5fd38d">2 ✔ met</tspan><tspan> · </tspan><tspan fill="#6ea8fe">1 ◉ human</tspan><tspan opacity="0.6">  (10 scenario runs)</tspan></text></g>
+<g class="l78" opacity="0"><text x="16" y="291"><tspan fill="#5fd38d">3 ✔ met</tspan><tspan opacity="0.6">  (10 scenario runs)</tspan></text></g>
 <g class="l79" opacity="0"><text x="16" y="310"><tspan opacity="0.6">manifest  linking/.proof/manifest.md</tspan></text></g>
-<g class="l80" opacity="0"><text x="16" y="329"><tspan opacity="0.6">traces    linking/.proof/runs/2026-12-04T09-18-32-452Z</tspan></text></g>
+<g class="l80" opacity="0"><text x="16" y="329"><tspan opacity="0.6">traces    linking/.proof/runs/2026-12-04T16-56-55-059Z</tspan></text></g>
 <g class="l81" opacity="0"><text x="16" y="348"><tspan opacity="0.6">other lanes: mixed (proof run --lane &lt;name&gt;, or proof ci)</tspan></text></g>
 <g class="l82" opacity="0"><text x="16" y="367"><tspan fill="#26d7c4">Saved as the baseline.</tspan></text></g>
 <g class="l83" opacity="0"><rect x="10" y="388" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="388" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="405">→ LINK-03 needs a person to judge it, so it stays "human", never "met".</text></g>
@@ -243,11 +243,11 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l110" opacity="0"><text x="16" y="234"><tspan>  </tspan><tspan fill="#ff6b6b">✘</tspan><tspan> </tspan><tspan font-weight="bold">LINK-02</tspan><tspan>  Every message is applied exactly once, even across a restart</tspan></text></g>
 <g class="l111" opacity="0"><text x="16" y="253"><tspan>             </tspan><tspan opacity="0.6">9 failing: sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching, expected == 1,</tspan></text></g>
 <g class="l112" opacity="0"><text x="16" y="272"><tspan>             </tspan><tspan opacity="0.6">msg.applied on mac (event 8)</tspan></text></g>
-<g class="l113" opacity="0"><text x="16" y="291"><tspan>  </tspan><tspan fill="#6ea8fe">◉</tspan><tspan> </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  The link feels instant</tspan></text></g>
+<g class="l113" opacity="0"><text x="16" y="291"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  A restarted mac asks once for what it hasn't saved</tspan></text></g>
 <g class="l114" opacity="0"><text x="16" y="310"></text></g>
 <g class="l115" opacity="0"><text x="16" y="329"><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">lag</tspan><tspan>  caught by LINK-02</tspan></text></g>
-<g class="l116" opacity="0"><text x="16" y="348"><tspan fill="#5fd38d">1 ✔ met</tspan><tspan> · </tspan><tspan fill="#ff6b6b">1 ✘ not met</tspan><tspan> · </tspan><tspan fill="#6ea8fe">1 ◉ human</tspan><tspan opacity="0.6">  (10 scenario runs)</tspan></text></g>
+<g class="l116" opacity="0"><text x="16" y="348"><tspan fill="#5fd38d">2 ✔ met</tspan><tspan> · </tspan><tspan fill="#ff6b6b">1 ✘ not met</tspan><tspan opacity="0.6">  (10 scenario runs)</tspan></text></g>
 <g class="l117" opacity="0"><text x="16" y="367"><tspan opacity="0.6">manifest  linking/.proof/variants/bug-lag/manifest.md</tspan></text></g>
-<g class="l118" opacity="0"><text x="16" y="386"><tspan opacity="0.6">traces    linking/.proof/variants/bug-lag/runs/2026-12-04T09-18-32-559Z</tspan></text></g>
+<g class="l118" opacity="0"><text x="16" y="386"><tspan opacity="0.6">traces    linking/.proof/variants/bug-lag/runs/2026-12-04T16-56-55-180Z</tspan></text></g>
 <g class="l119" opacity="0"><rect x="10" y="407" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="407" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="424">→ Caught: the failing seed, the check line and the event. Replay it with proof replay --bug lag</text></g>
 </svg>

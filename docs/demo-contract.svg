@@ -226,10 +226,10 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l102" opacity="0"><text x="16" y="215"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-01</tspan><tspan>  A dropped connection is handled, closed once, and then left alone</tspan></text></g>
 <g class="l103" opacity="0"><text x="16" y="234"><tspan>  </tspan><tspan opacity="0.6">⊘</tspan><tspan> </tspan><tspan font-weight="bold">LINK-02</tspan><tspan>  Every message is applied exactly once, even across a restart</tspan></text></g>
 <g class="l104" opacity="0"><text x="16" y="253"><tspan>             </tspan><tspan opacity="0.6">never matched in any run: forall msg.sent {id: $id}:</tspan></text></g>
-<g class="l105" opacity="0"><text x="16" y="272"><tspan>  </tspan><tspan fill="#6ea8fe">◉</tspan><tspan> </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  The link feels instant</tspan></text></g>
+<g class="l105" opacity="0"><text x="16" y="272"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  A restarted mac asks once for what it hasn't saved</tspan></text></g>
 <g class="l106" opacity="0"><text x="16" y="291"><tspan>  </tspan><tspan opacity="0.6">⊘</tspan><tspan> </tspan><tspan font-weight="bold">LINK-04</tspan><tspan>  The last version and this one apply the same messages</tspan></text></g>
 <g class="l107" opacity="0"><text x="16" y="310"><tspan>             </tspan><tspan opacity="0.6">never matched in any run: forall msg.applied {id: $id} on old-mac:</tspan></text></g>
 <g class="l108" opacity="0"><text x="16" y="329"></text></g>
-<g class="l109" opacity="0"><text x="16" y="348"><tspan fill="#5fd38d">1 ✔ met</tspan><tspan> · </tspan><tspan opacity="0.6">2 ⊘ can't run</tspan><tspan> · </tspan><tspan fill="#6ea8fe">1 ◉ human</tspan></text></g>
+<g class="l109" opacity="0"><text x="16" y="348"><tspan fill="#5fd38d">2 ✔ met</tspan><tspan> · </tspan><tspan opacity="0.6">2 ⊘ can't run</tspan></text></g>
 <g class="l110" opacity="0"><rect x="10" y="369" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="369" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="386">→ LINK-01 still has drops to check, so it is met; LINK-02 says why it has no evidence.</text></g>
 </svg>
