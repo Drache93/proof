@@ -616,7 +616,7 @@ const commands = [
     command(
       'add',
       summary('Add a bug as the reverse of the commit that fixed it'),
-      description('Writes only the table row: the patch is worked out from the commit each time it runs.\nName the commit on the main line: a squash merge drops a branch\'s commits.'),
+      description('Writes only the table row: the patch is worked out from the commit each time it runs.\nIn an open PR, the fix commit on its branch is fine; after a squash merge, lint finds\nthe commit it moved to on the base (by subject, or a recorded (#NNN)): update the row.'),
       arg('<case>', 'Case name or folder, or a part (feature/part)'),
       arg('<name>', 'A short name for the bug'),
       flag('--fix <sha>', 'The commit that fixed it (required)'),

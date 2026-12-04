@@ -164,7 +164,7 @@ When the feature fixes bugs, or risks bugs that have happened before, list them 
 | double-close | ref double-close | CONN-01, CONN-03 |
 ```
 
-- **From** is `fix <sha>`: the commit on the main line that fixed it (proof runs its reverse; nothing is stored). Name the main-line commit: a squash merge drops a PR branch's commits. For a bug that isn't one commit's reverse, `proof bug save <case> <name> --from <patch>` puts the patch on the `proof-bugs` branch and writes a `ref <name>` row. Never commit patch files to main.
+- **From** is `fix <sha>`: the commit that fixed it (proof runs its reverse; nothing is stored). In an open PR that's the fix commit on the PR's branch, and nothing warns. A squash merge replaces it: proof then finds the new commit on the base by the old one's subject (or by `(#NNN)` when the row says `fix <sha> (#NNN)`) and lint says "moved to <newsha>; update the row". Update it then. For a bug that isn't one commit's reverse, `proof bug save <case> <name> --from <patch>` puts the patch on the `proof-bugs` branch and writes a `ref <name>` row. Never commit patch files to main.
 - **Caught by** names rules that have a check (not gaps) and that fail, crash or can't run with the bug put back. A bug all of whose rules still pass is *missed*, and `proof prove` fails: the rule is too weak, or a rule is missing.
 - Use `proof bug add <case> <name> --fix <sha> --caught-by ID` rather than editing the table by hand; it checks the commit and the IDs.
 - **Agents fixing code add an entry for every bug they fix** that a rule should have caught, and propose a rule when none does.

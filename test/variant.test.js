@@ -173,12 +173,49 @@ test('bug add --fix: a table row, no file; the reverse of the fix leaves the con
   fs.writeFileSync(contract, fs.readFileSync(contract, 'utf8').replace('## Bugs', '### LINK-05: The link feels instant\n- proof: human\n\n## Bugs'))
   t.ok(/LINK-05 is a gap \(a human rule with no check\), so no run can catch a bug with it/.test(proof(repo.root, ['bug', 'add', 'linking', 'x', '--fix', repo.fix, '--caught-by', 'LINK-05']).stderr))
   t.ok(/no commit "nope"/.test(proof(repo.root, ['bug', 'add', 'linking', 'x', '--fix', 'nope', '--caught-by', 'LINK-02']).stderr))
-  // a fix that isn't on the main line warns: a squash merge would drop it
+  // a fix on HEAD's branch but not yet on the base is an open PR: nothing to say
   repo.git('update-ref', 'refs/remotes/origin/HEAD', repo.git('rev-parse', 'HEAD~1').trim())
-  const off = JSON.parse(proof(repo.root, ['bug', 'add', 'linking', 'off-line', '--fix', repo.fix, '--caught-by', 'LINK-02', '--json']).stdout)
-  t.ok(off.warnings.some((w) => /isn't on origin\/HEAD: a squash merge/.test(w)))
+  const open = JSON.parse(proof(repo.root, ['bug', 'add', 'linking', 'in-pr', '--fix', repo.fix, '--caught-by', 'LINK-02', '--json']).stdout)
+  t.alike(open.warnings, [])
   const lint = lintContract(loadContract(path.join(repo.dir, 'contract.md')))
-  t.ok(lint.warnings.some((w) => /^bug off-line: commit \w+ isn't on origin\/HEAD; after a squash merge/.test(w)))
+  t.absent(lint.warnings.some((w) => /^bug in-pr:/.test(w)))
+})
+
+test('a fix commit after a squash merge: found on the base by its subject or PR number, and reported as moved', async (t) => {
+  const repo = linkingRepo(t)
+  const g = repo.git
+  // the PR: a branch with a fix commit
+  g('checkout', '-q', '-b', 'pr')
+  fs.appendFileSync(path.join(repo.dir, 'link.js'), '// applied once after a restart\n')
+  g('commit', '-q', '-am', 'Apply each message once after a restart')
+  const fix = g('rev-parse', 'HEAD').trim()
+  g('update-ref', 'refs/remotes/origin/HEAD', g('rev-parse', 'main').trim())
+  addBug(repo.dir, `| restart | fix ${fix.slice(0, 12)} | LINK-02 |`)
+  g('commit', '-q', '-am', 'Add the bug')
+  const warns = () => lintContract(loadContract(path.join(repo.dir, 'contract.md'))).warnings.filter((w) => /^bug (restart|by-pr):/.test(w))
+  t.alike(warns(), [], 'open PR: the fix is on HEAD, not yet on the base, and that is fine')
+
+  // squash-merged: main gets one commit carrying the PR's subjects; the branch is gone
+  g('checkout', '-q', 'main')
+  g('merge', '-q', '--squash', 'pr')
+  g('commit', '-q', '-m', 'Restart fix (#42)\n\n* Apply each message once after a restart\n* Add the bug')
+  const squash = g('rev-parse', 'HEAD').trim()
+  g('update-ref', 'refs/remotes/origin/HEAD', squash)
+  g('branch', '-q', '-D', 'pr')
+  t.alike(warns(), [`bug restart: fix ${fix.slice(0, 12)} moved to ${squash.slice(0, 12)} on origin/HEAD (a squash merge; found by its subject): update the row to fix ${squash.slice(0, 12)}`])
+
+  // a commit this clone doesn't have, with its PR number recorded, is found the same way
+  const file = path.join(repo.dir, 'contract.md')
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/\| restart \|.*\n/, '| by-pr | fix 0123456789ab (#42) | LINK-02 |\n'))
+  t.alike(warns(), [`bug by-pr: fix 0123456789ab moved to ${squash.slice(0, 12)} on origin/HEAD (a squash merge; found by #42): update the row to fix ${squash.slice(0, 12)}`])
+  const bug = loadContract(file).bugs.find((b) => b.name === 'by-pr')
+  t.alike(bug.source, { kind: 'fix', sha: '0123456789ab', pr: 42 })
+  const p = bugs.patchFor(bug, bugs.context(repo.dir), [])
+  t.ok(p.patch && /link\.js/.test(p.patch), 'and runs as the reverse of the commit it moved to')
+
+  // without a match, it says so
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('fix 0123456789ab (#42)', 'fix 0123456789ab'))
+  t.ok(/^bug by-pr: commit 0123456789ab isn't in this clone/.test(warns()[0]))
 })
 
 test('bug save: the patch goes to the proof-bugs branch, with no checkout, and runs from there', async (t) => {

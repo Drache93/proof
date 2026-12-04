@@ -218,7 +218,7 @@ A rule that passes might have passed before the change too, or pass whatever the
 
 | From | Is | Stored |
 | --- | --- | --- |
-| `fix <sha>` | The reverse of the commit that fixed the bug: `git diff <sha> <sha>^`, leaving out the contract's own files (below). The default and the recommendation | Nothing: worked out each time it runs |
+| `fix <sha>` or `fix <sha> (#NNN)` | The reverse of the commit that fixed the bug: `git diff <sha> <sha>^`, leaving out the contract's own files (below). The default and the recommendation. A recorded PR number finds the commit again after a squash merge (below) | Nothing: worked out each time it runs |
 | `ref <name>` | `<name>.patch` on the `proof-bugs` branch, at `<feature>/<part>/<name>.patch` (or `<case>/<name>.patch`), read with `git show`. For a bug that isn't one commit's reverse: made by hand, or a fix whose reverse no longer applies | An orphan branch, off main. `"bugsRef"` in the part's `proof.json` names another branch |
 | `<path>.patch` | A patch file in the repo, relative to the contract | In main: lint warns that it grows main with every bug, and errors above 64 KB. Fit for an example, not a real repo |
 | `wrn <path>.wrn.tar.gz` | A rabbit-warren export | Not supported: lint errors (see the backlog for what wrn would need) |
@@ -227,13 +227,13 @@ A `ref` or file patch's paths are relative to the part's `cwd` (normally the rep
 
 **Results of a bug:** ✅ caught, ❌ missed, ⚠️ **stale** (the patch no longer applies to the code, or the fix's reverse changes nothing outside the contract; neither caught nor missed: refresh it with `proof bug save`), ⛔ **unavailable** (the commit isn't in this clone, or the `proof-bugs` branch or its file isn't here: nothing is fetched, so `git fetch origin proof-bugs:proof-bugs`), ⛔ **can't run** (no catching rule caught it, and a lane one of them is on couldn't run here: its build can't be made, no sandbox, a service never got ready, or its scenario exited 77; the reason is the rule's. Neither caught nor missed). Stale, unavailable and can't run are warnings, and fail `proof prove --strict`.
 
-**Squash merges.** A fix commit on a PR branch disappears when the PR is squash-merged. Name the commit on the main line: `proof bug add` warns when the sha isn't reachable from `--base` (or `origin/HEAD`), and lint warns for a sha that isn't, or that this clone doesn't have.
+**Squash merges.** While the PR is open, its fix commit is on HEAD's branch and not yet on the base: that's fine, and nothing warns. A squash merge then replaces it with a new commit on the base. When a `fix <sha>` is on neither the base (`--base`, or `origin/HEAD`) nor HEAD, proof looks for where it went: the newest commit on the base (HEAD when there is no base) whose message holds the old commit's subject (`git log --fixed-strings --grep`; GitHub's squash message lists the PR's commit subjects), or, when the row records the PR number as `fix <sha> (#NNN)`, the text `(#NNN)` (which also works when this clone no longer has the old commit). Found, lint (and `bug add`) warns **"fix <sha> moved to <newsha> on <base>: update the row to fix <newsha>"**, and a run reverses the old commit while the clone has it, else the one it moved to. Not found, it warns that the commit isn't on the base or HEAD (or isn't in this clone).
 
-**Lint** (`proof lint`): a bug listed twice, a Caught-by ID that isn't a rule (or is a gap), a missing patch file, a patch file over 64 KB, a source that isn't one of the above, and a `wrn` source are errors. A patch file in the repo, an unreachable or missing fix commit, and an unavailable `ref` are warnings.
+**Lint** (`proof lint`): a bug listed twice, a Caught-by ID that isn't a rule (or is a gap), a missing patch file, a patch file over 64 KB, a source that isn't one of the above, and a `wrn` source are errors. A patch file in the repo, a fix commit on neither the base nor HEAD (or one that moved, see above) or missing, and an unavailable `ref` are warnings.
 
 ### Writing entries
 
-- `proof bug add <case> <name> --fix <sha> --caught-by ID[,ID] [--base <ref>]` checks the commit and the rules, warns when the fix isn't on the main line or its reverse no longer applies to the code, and appends `| <name> | fix <12-hex sha> | IDs |` to `## Bugs` (making the section if there is none). No file is written.
+- `proof bug add <case> <name> --fix <sha> --caught-by ID[,ID] [--base <ref>]` checks the commit and the rules, warns when the fix is on neither the base nor HEAD's branch (or moved, see above) or its reverse no longer applies to the code, and appends `| <name> | fix <12-hex sha> | IDs |` to `## Bugs` (making the section if there is none). No file is written.
 - `proof bug save <case> <name> (--from <patch> | --staged | --diff <ref>) [--caught-by ID[,ID]] [--ref <branch>]` writes the patch to the `proof-bugs` branch and adds (or, saving again, replaces) the `ref <name>` row. `--staged` and `--diff <ref>` take the bug as it stands in the code, leaving out the contract's own files. The commit is made with plumbing against a scratch index (`read-tree` of the branch, `hash-object -w`, `update-index --cacheinfo`, `write-tree`, `commit-tree`, `update-ref` with the old value), so the branch is never checked out, and the working tree, the index and HEAD are never touched. Saving the same name again is how a stale bug is refreshed.
 
 ### How a variant runs
@@ -522,7 +522,7 @@ What the MCP instructions tell agents:
 2. When a rule fails: `proof_replay` the seed, then debug with bugbear. Don't edit the check to make it pass. A wrong rule is a contract amendment for a human to review.
 3. A gap (a rule with no check) is not met, and `proof_ci` fails on it. Close it by proposing its check; never mark a rule `human` to move on.
 4. Scenarios and `check: cmd` rules get `PROOF_BASE`: write repo rules against `${PROOF_BASE:-origin/main}`, so a stacked PR is judged against the branch below it.
-5. When fixing a bug a rule should have caught: add it under `## Bugs` with `proof_bug_add` (the fix's commit on the main line), or `proof_bug_save` for a bug that isn't one commit's reverse. Never commit patch files to main. If no rule catches it, propose one.
+5. When fixing a bug a rule should have caught: add it under `## Bugs` with `proof_bug_add` (the fix's commit: on the PR's branch while it's open; after a squash merge, lint says where it moved), or `proof_bug_save` for a bug that isn't one commit's reverse. Never commit patch files to main. If no rule catches it, propose one.
 6. Before answering or waiving a rule set's rule: read it in full with `proof_rules`; lint shows titles only.
 7. Before declaring a PR done: `proof_ci`, the green that counts (`proof_prove` is the same for one case without the other lanes), with `base` set to the branch the PR targets. Paste the report, look at every screenshot it lists, and explain every rule that was met before and isn't now, and every warning.
 
