@@ -370,7 +370,7 @@ lint → after → before → bugs → the profile's other lanes, in its order �
 
 | Stage | Fails when |
 |---|---|
-| lint | a contract has a lint error (lanes included) |
+| lint | a contract has a lint error (lanes included). Its warnings are ci warnings: under the stage, in report.json's `warnings`, in report.md's Warnings and in `proof_ci`'s result |
 | after | a rule on the after lane isn't met or is a gap (can't run counts, as in prove, except a scenario that exits 77), or a rule regressed from the baseline |
 | before | a guard isn't met before the change, or a rule was met before and isn't now; a rule met before too, or one whose lane can't run at the base, is a warning. Rules on the after lane and on the profile's other lanes are judged, each on its lane |
 | bugs | a bug is missed; stale, unavailable and can't-run bugs are warnings. Each bug runs on every lane its catching rules are on, whether or not the profile runs that lane as a stage |
