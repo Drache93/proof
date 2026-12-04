@@ -364,7 +364,7 @@ One command for a pull request and for a nightly run. Profiles live under `"ci"`
 }
 ```
 
-`proof ci [<feature|case>...] [--profile pr|nightly|<name>] [--e2e] [--base <ref>] [--with <repo>] [-C <dir>]`. No target runs every feature and case found. The default profile is `pr`. Without a `ci` config, `pr` is lint, after, before (with `--base`, or `origin/HEAD` when there is one; otherwise skipped with a note) and bugs, and `nightly` is after with 50 fresh seeds. A profile's `seeds` is a floor (at least that many per scenario), `base` the ref for before, `fresh` random seeds, and `"e2e": true` is `--e2e` always. `--e2e` adds every lane with `shots`, a `sandbox`, or `"e2e": true`.
+`proof ci [<feature|case>...] [--profile pr|nightly|<name>] [--e2e] [--base <ref>] [--with <repo>] [-C <dir>]`. No target runs every feature and case found. The default profile is `pr`. Without a `ci` config, `pr` is lint, after, before (with `--base`, or `origin/HEAD` when there is one; otherwise skipped with a note) and bugs, and `nightly` is after with 50 fresh seeds. A profile's `seeds` is a floor (at least that many per scenario), `maxSeeds` a ceiling (at most that many, whatever a rule's `seeds` say: a PR runs a few seeds of a rule its nightly runs fifty of; it may not be below `seeds`, and the report's header names it), `base` the ref for before, `fresh` random seeds, and `"e2e": true` is `--e2e` always. `--e2e` adds every lane with `shots`, a `sandbox`, or `"e2e": true`.
 
 Stages run in a fixed order, and the first that fails stops the rest (they're reported as skipped):
 
