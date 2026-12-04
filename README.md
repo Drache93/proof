@@ -77,6 +77,70 @@ forall msg.sent {id: $id}:
 
 The check language is deliberately small: `expect`, `once`, `never`, `never … until`, `before` and `count`, under `forall … where` scopes. Rules can instead be a command (`check: cmd`), path coverage (`check: paths`), a chaos run (`check: chaos`), or a human judgement (`proof: human`). See [docs/spec.md](docs/spec.md#3-rules).
 
+## Scenarios, traces and rules: why this proves more than a test
+
+**A scenario is a test in your repo.** It imports your real code and your own test helpers: a local network, real storage, as many devices or processes as the feature needs. It fakes only what you choose to fake, such as an AI model or a payment provider. Two things make it different from an ordinary test:
+
+1. **It records what happened, and asserts nothing.** Your code reports events through `proof/trace`, a tiny no-op-by-default emitter, at the points that matter: a message sent, a message applied, a branch taken. The scenario also records what it observes at the boundaries, such as which device ran something.
+2. **A seed drives every choice.** How many messages, when a connection drops, when a device restarts. Seed 7 is always the same run, so any failure can be replayed exactly.
+
+The **contract** then judges the trace, using rules written and reviewed *before* the code. Nobody can make a rule pass by asserting less, because the scenario asserts nothing.
+
+### What a trace looks like
+
+Here is a real trace from [the linking example](examples/linking), with `LINK_BUG=lag` putting a bug back: the mac saves what it has applied late, so after a restart it asks for messages it already applied. One event per line (NDJSON); the `at` timestamps are trimmed here:
+
+```jsonc
+{"v":1,"seq":0,"actor":"phone","lseq":0,"type":"conn.opened","data":{"conn":1,"peer":"mac"}}
+{"v":1,"seq":1,"actor":"phone","lseq":1,"type":"msg.sent","data":{"id":"m0","conn":1}}
+{"v":1,"seq":2,"actor":"phone","lseq":2,"type":"msg.sent","data":{"id":"m1","conn":1}}
+{"v":1,"seq":3,"actor":"mac","lseq":0,"type":"msg.applied","data":{"id":"m0"},"cause":[["phone",1]]}
+{"v":1,"seq":4,"actor":"sim","lseq":0,"type":"fault.restart","data":{"device":"mac"}}
+{"v":1,"seq":5,"actor":"mac","lseq":1,"type":"sync.requested","data":{"have":0}}
+{"v":1,"seq":6,"actor":"phone","lseq":3,"type":"msg.resent","data":{"id":"m0","conn":1},"cause":[["mac",1]]}
+{"v":1,"seq":7,"actor":"mac","lseq":2,"type":"msg.applied","data":{"id":"m1"},"cause":[["phone",2]]}
+{"v":1,"seq":8,"actor":"mac","lseq":3,"type":"msg.applied","data":{"id":"m0"},"cause":[["phone",3]]}
+```
+
+Each event names the **actor** it happened on, its order on that actor (`lseq`), and what **caused** it, so proof can compare runs by causal order as well as by exact order.
+
+The rule it breaks:
+
+```ruby
+forall msg.sent {id: $id}:
+  once msg.applied {id: $id}
+```
+
+And what `proof run` reports:
+
+```text
+✘ LINK-02  Every message is applied exactly once, even across a restart
+           1 failing: sync seed 1: line 40 `once msg.applied {id: $id}`: 2 matching,
+           expected == 1, msg.applied on mac (event 8)
+```
+
+Read the trace and the bug is plain: `m0` is applied at event 3, the mac restarts at 4, asks for everything (`have: 0`) at 5 because it never saved, the phone resends `m0` at 6, and the mac applies it again at 8. An ordinary test that sends a few messages and checks they arrived would pass, because they all did arrive. It takes a restart at the wrong moment, which the seed chose, and a rule about *every* message to see it.
+
+### What that brings
+
+- 🎲 **Many orderings, not one.** Each scenario runs over many seeds, and with `"chaos": true` again with faults injected. A rule must hold on every run.
+- 🔁 **Every failure is replayable.** The manifest names the seed. `proof replay` reruns it and confirms it reproduces; `proof step` and `proof events` show what led up to it.
+- 🫥 **No vacuous passes.** "Never applied twice" proves nothing if nothing was sent. When a rule's events never happened in any run, it comes back *can't run*, not met.
+- 🧱 **Rules cross scenarios.** "Applied exactly once" is checked on every scenario's trace, including ones written for other rules.
+- 📜 **The judgement is reviewable.** Rules live in the contract, so weakening one is a visible change in the PR, not an edited assertion in a test file.
+
+### Levels: the same rules, more and more real
+
+A feature usually has scenarios at more than one level, and the same contract judges them all:
+
+| Level | What's real | What's faked | Good for |
+|---|---|---|---|
+| Logic | one component's code | its neighbours | fast, many seeds, every branch |
+| Integration | several real components, a local network | external services | ordering, faults, convergence, under chaos |
+| End to end | the real app, as a user drives it | nothing, or almost nothing | that it all fits, with screenshots as evidence |
+
+**The honest limit:** evidence is only as good as the events. An event emitted by the code at the branch it describes is strong. An event a scenario records about what it observed is only as trustworthy as that scenario's code, which is why scenarios are reviewed code in the PR like everything else.
+
 ## What a rule can come back as
 
 | In the manifest | In the terminal | Means |
