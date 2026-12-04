@@ -149,3 +149,17 @@ test('a scenario in any runtime writes NDJSON to PROOF_TRACE; {scenarios} finds 
   t.alike(status(r.manifest), { 'SH-01': 'pass' }, JSON.stringify(r.manifest.rules[0].reason || ''))
   t.is(r.manifest.runs, 1)
 })
+
+test('a failing check: cmd keeps all its output in a log the failure names, where the reason has its gist', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-cmd-'))
+  t.teardown(() => fs.rmSync(root, { recursive: true, force: true }))
+  const many = 'for i in $(seq 1 400); do echo line $i; done; echo boom >&2; exit 3'
+  fs.writeFileSync(path.join(root, 'contract.md'), '# Contract: cmd@0\n\n## Rules\n\n### CMD-01: noisy\n\n- proof: determinism\n- check: cmd `' + many + '`\n')
+  const r = await runner.run(root, {})
+  const reason = r.manifest.rules[0].failures[0].reason
+  const log = reason.match(/\(all of it: (\S+)\)$/)
+  t.ok(log, reason)
+  t.absent(path.isAbsolute(log[1]), 'named relative to the contract, so a published report holds no local path')
+  const text = fs.readFileSync(path.join(root, log[1]), 'utf8')
+  t.ok(text.includes('line 1\n') && text.includes('line 400\n') && text.includes('boom'), 'every line, stdout and stderr')
+})
