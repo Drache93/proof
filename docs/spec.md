@@ -444,7 +444,7 @@ A scenario is any command that drives the real code under test and writes a trac
 
 ## 5. The manifest
 
-`proof run <case>` writes a manifest, `manifest.md` and `manifest.json`:
+`proof run <case>` writes a manifest, `manifest.md` and `manifest.json`, under the part's `.proof/` (traces under `.proof/runs/`, ci's report under `.proof/ci/` where proof was started). It's run output, not source: the repo's `.gitignore` should have `.proof/`, and `proof lint` warns when git doesn't ignore a part's `.proof/` or the root's (checked with `git check-ignore`).
 
 ```markdown
 ## Evidence

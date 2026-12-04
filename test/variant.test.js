@@ -347,3 +347,15 @@ test('a feature: prove every part, a bug caught by another part\'s rule', async 
   fs.appendFileSync(path.join(feat, 'core', 'contract.md'), '| typo | fix ' + sha.slice(0, 12) + ' | app/APP-09 |\n')
   t.ok(/bug typo: caught by app\/APP-09, which doesn't exist/.test(proof(root, ['lint', 'feat']).stdout))
 })
+
+test('lint warns when git does not ignore proof\'s run output', (t) => {
+  const repo = linkingRepo(t)
+  const warn = () => lintContract(loadContract(path.join(repo.dir, 'contract.md'))).warnings.filter((w) => /run output/.test(w))
+  t.alike(warn(), [], '.proof/ in .gitignore: nothing to say')
+  fs.writeFileSync(path.join(repo.root, '.gitignore'), '/.proof/\n')
+  t.alike(warn(), ["git doesn't ignore proof's run output (linking/.proof): add the line `.proof/` to the repo's .gitignore"], 'only the root ignored: the part is named')
+  fs.writeFileSync(path.join(repo.root, '.gitignore'), '')
+  t.alike(warn(), ["git doesn't ignore proof's run output (linking/.proof, .proof): add the line `.proof/` to the repo's .gitignore"])
+  const cli = proof(repo.root, ['lint', 'linking'])
+  t.ok(/add the line `\.proof\/` to the repo's \.gitignore/.test(cli.stdout))
+})

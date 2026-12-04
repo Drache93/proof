@@ -193,7 +193,7 @@ The bugs are listed in the contract, with the rules that must catch them:
 
 **Git history is the store, so main never carries a pile of patches.** `fix <sha>` is the reverse of the commit that fixed the bug, worked out each time it runs (leaving out the contract and scenarios); `proof bug add <case> <name> --fix <sha> --caught-by ID` writes just the row. A bug that isn't one commit's reverse is a patch on the `proof-bugs` branch (`ref <name>`), written by `proof bug save` without ever checking the branch out. A bug whose patch no longer applies is *stale*, not caught or missed: refresh it with `proof bug save`. Name the fix's commit on the main line, since a squash merge drops a branch's commits.
 
-Every variant runs in a scratch `git worktree` under the OS temp folder: the current code (with uncommitted changes) or the base ref with the current contract laid over it, `node_modules` linked from your checkout, and the worktree removed afterwards. Your working tree and index are never touched, and a variant's manifest and traces go under `.proof/variants/<name>/`, apart from the baseline.
+Every variant runs in a scratch `git worktree` under the OS temp folder: the current code (with uncommitted changes) or the base ref with the current contract laid over it, its own `node_modules` linking to your checkout's (workspace packages point into the worktree, so a scenario imports the variant's code), and the worktree removed afterwards. Your working tree and index are never touched, and a variant's manifest and traces go under `.proof/variants/<name>/`, apart from the baseline.
 
 <img src="docs/demo-prove.svg" alt="A recorded terminal session: git log shows the fix commit and the commit before it; the contract's Bugs table lists lag and no-error-listener; proof prove linking --base HEAD~1 shows every rule met after, LINK-01 as a guard met before and after, LINK-02 not met before the change, and each bug caught by the rule that claims it" width="900">
 
@@ -292,7 +292,7 @@ The failing seed reproduces: `proof replay` runs it again and counts the distinc
 
 ### ✅ The evidence: cases and the manifest
 
-`proof cases` lists every case and its last result; `.proof/manifest.md` is what goes in the PR.
+`proof cases` lists every case and its last result; `.proof/manifest.md` is what goes in the PR. Add `.proof/` to the repo's `.gitignore`: `proof lint` warns until it's there.
 
 <img src="docs/demo-manifest.svg" alt="A recorded terminal session: proof cases shows the linking case and its last run, then the manifest markdown with a status emoji per rule, the rules before the change, and the bugs they catch" width="900">
 

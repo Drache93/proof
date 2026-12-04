@@ -16,6 +16,8 @@ proof/<feature>/<part>/contract.md   facts, open questions, actors, events, rule
 proof/<feature>/<part>/proof.json    how to run the scenarios: command, cwd, scenarios, timeout
 ```
 
+proof writes its run output (manifests, traces, the ci report) under `.proof/` folders, next to each part and at the root. **Make sure the repo's `.gitignore` has the line `.proof/`**, and add it if not: `proof lint` warns when git doesn't ignore them.
+
 A feature that spans repos (an app and its core library, say) is split into **parts**, one per repo. Each repo holds its own part under a feature folder of the same name, and `requirements.md` lives in one of them (the feature's home, usually the consuming app's):
 
 ```
