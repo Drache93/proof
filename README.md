@@ -272,7 +272,39 @@ In GitHub Actions:
 - run: node .proof-tool/bin.js ci --profile nightly --e2e                        # on schedule
 ```
 
-The report lands in the job summary (`$GITHUB_STEP_SUMMARY`). The full workflow, the sandbox and every field are in [docs/spec.md](docs/spec.md#3d-lanes-builds-and-ci).
+The report lands in the job summary (`$GITHUB_STEP_SUMMARY`).
+
+### 🧾 The PR's proof block
+
+`proof pr` turns a ci report for the current commit into the block a reviewer reads first: each acceptance criterion in the requirement's words, the rule that proves it, what it was before the change, and the known bug it would have caught; then what isn't proven, trace excerpts and waivers. It refuses a report for another commit, and the same report always gives the same block, so CI can keep it current on every push: `proof pr --from .proof/ci/report.json --update <owner>/<repo>#<n> --yes` replaces only what's between its markers in the PR body (without `--yes`, it prints the diff).
+
+```markdown
+<!-- proof:start -->
+## 🧾 Proof  ✅ green at e7dbcb403c39 · `proof ci --base origin/main`
+
+**AC2: Every message is applied exactly once, even across a restart**  ✅
+proven by LINK-02 on sync · 30 runs
+↳ before this change: ❌ 28 failing: sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching, expected == 1
+↳ bug put back: lag caught ✅
+
+**AC3: The last release and this one apply the same messages**  ✅
+proven by LINK-04 on compat · mixed lane vs v1.2.1 · 10 runs
+↳ before this change (mixed lane): guard held ✅
+↳ bug put back: renamed-ids caught ✅
+
+### Also proven
+
+**LINK-01: A dropped connection is handled, closed once, and then left alone**  ✅
+proven by LINK-01 on sync · 30 runs
+↳ before this change: guard held ✅
+
+<details><summary>Evidence: the trace events each check judged</summary> … </details>
+<details><summary>Not proven here: 1 rule waived</summary> … </details>
+
+Review `proof/linking/app/contract.md` first: if the rules say the right thing and they're green, the change is proven.
+<!-- proof:end -->
+```
+ The full workflow, the sandbox and every field are in [docs/spec.md](docs/spec.md#3d-lanes-builds-and-ci).
 
 ## Tour
 
@@ -314,6 +346,7 @@ claude mcp add proof -- node /path/to/proof/bin.js mcp
 | `proof_run` | Run the scenarios, check every rule, write the manifest, return each failure with its seed and each gap; with `at` or `bug`, as a variant |
 | `proof_ci` | The green that counts: lint, after, before, bugs and every lane of a ci profile, one report, screenshot paths |
 | `proof_prove` | After, before and every known bug: show the rules catch what they claim |
+| `proof_pr` | The PR's proof block as markdown, from the ci report for this commit, for the user to put in the PR |
 | `proof_bug_add` · `proof_bug_save` | Add a bug to the contract: a fix commit, or a patch on the `proof-bugs` branch |
 | `proof_check` | Check rules against traces you already have |
 | `proof_replay` | Re-run one seed; with `times`, count the distinct traces |
@@ -324,7 +357,7 @@ The server's instructions give the agent a workflow:
 
 1. **Contract first.** The [`proof-contract` skill](skills/proof-contract/SKILL.md) takes a feature or issue to `requirements.md` and a reviewed `contract.md`, linted, before any code. Install it with `ln -s /path/to/proof/skills/proof-contract ~/.claude/skills/`.
 2. **Then code.** `proof_run` before writing code, to save a baseline (for a new feature most rules start not met or can't run), then work until it's green. *Can't run* is not a pass, and neither is a gap: a rule the agent can't check yet is reported, with the check it proposes, never marked human and left. When a rule fails, `proof_replay` its seed, `proof_step` to the failing event, and find out why with bugbear. Fix the code, not the check: a wrong rule is a contract change for a human to review.
-3. **Then evidence.** When the agent fixes a bug a rule should have caught, it adds it under `## Bugs` (`proof_bug_add`). Before calling the PR done, `proof_ci` against the branch it targets: every rule met on every lane, new rules not met before the change, every bug caught. Paste the report, look at its screenshots, and explain every rule that was met before and isn't now.
+3. **Then evidence.** When the agent fixes a bug a rule should have caught, it adds it under `## Bugs` (`proof_bug_add`). Before calling the PR done, `proof_ci` against the branch it targets: every rule met on every lane, new rules not met before the change, every bug caught. Paste the report, look at its screenshots, and explain every rule that was met before and isn't now. Then `proof_pr` renders the PR's proof block for the user to put in the PR.
 
 ## Rule sets, and features across repos
 

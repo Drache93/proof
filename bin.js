@@ -381,6 +381,34 @@ async function ciCommand({ flags, positionals }) {
   process.exitCode = r.ok ? 0 : 1
 }
 
+// proof pr: the PR's proof block, from a ci report for this commit (or a ci run)
+async function prCommand({ flags, positionals }) {
+  if (flags.staleOk && !flags.from) throw new Error('--stale-ok only goes with --from: a ci run proof starts itself is always for this commit')
+  if (flags.yes && !flags.update) throw new Error('--yes confirms --update: give --update <owner>/<repo>#<n>')
+  const live = flags.json || flags.from ? progress({}) : progress(process.stderr)
+  let r
+  try {
+    r = await proof.pr.pr({ targets: positionals, base: flags.base || null, from: flags.from || null, staleOk: !!flags.staleOk, images: flags.images || null, onProgress: live.update })
+  } finally {
+    live.stop()
+  }
+  if (flags.out) fs.writeFileSync(flags.out, r.markdown)
+  let up = null
+  if (flags.update) up = proof.pr.update(flags.update, r.markdown, { write: !!flags.yes })
+  if (flags.json) {
+    out({ markdown: r.markdown, ok: r.ok, stale: r.stale, out: flags.out || null, update: up }, true)
+  } else if (up) {
+    if (!up.changed) process.stdout.write(s.green('✔ ') + `the proof block in ${flags.update} is already up to date\n`)
+    else {
+      process.stdout.write(up.diff.split('\n').map((l) => (l.startsWith('+') ? s.green(l) : s.red(l))).join('\n') + '\n\n')
+      process.stdout.write(up.written ? s.green('✔ ') + `updated the proof block in ${flags.update}\n` : s.yellow('! ') + `not written: rerun with --yes to update ${flags.update}\n`)
+    }
+  } else if (flags.out) process.stdout.write(s.green('✔ ') + `wrote ${flags.out}\n`)
+  else process.stdout.write(r.markdown)
+  if (r.stale && !flags.json) process.stderr.write(e.yellow('! stale: ' + r.stale) + '\n')
+  process.exitCode = r.ok ? 0 : 1
+}
+
 function bugAdd({ args, flags }) {
   const r = proof.bugs.add(args.case, args.name, { fix: flags.fix, caughtBy: list(flags.caughtBy), base: flags.base })
   out(r, flags.json, (v) => s.green('✔ ') + `added bug ${s.bold(v.name)} to ${v.contract}\n  ${s.dim(v.row)}\n` + v.warnings.map((w) => s.yellow('! ' + w) + '\n').join(''))
@@ -608,6 +636,24 @@ const commands = [
     flag('--base <ref>', 'The code before the change, for the before stage (e.g. origin/main)'),
     json(),
     ciCommand
+  ),
+  command(
+    'pr',
+    summary("The PR's proof block: each claim, proven, before the change, and the bugs it catches"),
+    description(
+      "Renders the markdown block a reviewer reads first, from the contracts (acceptance\ncriteria, rules, ## Bugs) and a proof ci report for the current commit: --from reads\none, else proof ci runs. A report for another commit, or a dirty tree, is refused\n(--stale-ok renders it with a stale banner). The same report gives the same block.\n--update puts it between <!-- proof:start --> and <!-- proof:end --> in a PR body\nwith gh (after its first ## section if there are no markers): it prints the diff,\nand writes only with --yes. Exits 1 when the report is red."
+    ),
+    arg('[target]', 'Feature, part or case; give as many as you like (default: every one the report has)'),
+    sloppy({ args: true }),
+    flag('--base <ref>', 'The code before the change, when proof ci runs here'),
+    flag('--from <report>', 'A proof ci report.json for this commit (e.g. .proof/ci/report.json)'),
+    flag('--stale-ok', 'With --from: render a report for another commit or a dirty tree, with a stale banner'),
+    flag('--images <url>', 'Where the screenshots are hosted (an evidence branch, say): shown inline from there'),
+    flag('--out <file>', 'Write the block to a file'),
+    flag('--update <pr>', "Put the block in a PR's body: <owner>/<repo>#<number>, with gh"),
+    flag('--yes', 'With --update: write it (without, only the diff is printed)'),
+    json(),
+    prCommand
   ),
   command(
     'bug',

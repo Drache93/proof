@@ -11,13 +11,15 @@ Found while running real features through proof. Each entry says where it belong
 
 - **Across repos in one sandbox**: snapshot each repo of a feature at its committed HEAD and run every part, and the e2e, in one lane. Today a lane runs one part's scenarios, with builds of its own repo.
 - **Electron in a lane**: never `require('electron')`, since its index downloads the binary when `dist/` is missing (it unpacked from the local cache once and wrote into the main checkout's `node_modules`). Unpack `~/.cache/electron/<hash>/electron-v<ver>-linux-<arch>.zip` into the lane's folder instead, after checking it against the package's `checksums.json`, and pass its path through a mount or the lane's env. `--ozone-platform=headless --ozone-override-screen-size=W,H` runs the app headless with its windows shown as usual, and screenshots work.
-- **`proof pr`**: the PR body from the ci report. Screenshots go to a separate evidence branch and are linked, so they never land in the code branch. Ask before pushing.
+- **Screenshots on an evidence branch**: `proof pr --images <base-url>` shows screenshots from wherever they're hosted; pushing them to a separate evidence branch (so they never land in the code branch) is still by hand. Ask before pushing.
 - **Which evidence came from the real app**: mark in the manifest the rules judged on an e2e lane, so a reader can tell a trace of the real app from a simulation's.
+- **Mark live scratch checkouts**: `proof-variant-*` folders in the OS temp folder carry no owner, so a cleanup can't tell a live run's checkout from a leftover; write the owning pid in each and let a cleanup skip live ones.
+- **One `.gitignore` warning per feature**: `proof lint <feature>` repeats the root `.proof/` warning once per part.
 - **Hide the real home in the sandbox**: today it stays readable (only writes and the network are stopped). Hiding it needs every path a run reads (node, the repo, caches) bound back in.
 
 ## Environment
 
-- Worktrees whose `node_modules` links to the main checkout's run the main checkout's packages, so repo checks (type checks, version matches) fail on noise, and a build command that writes into `node_modules` writes into the main checkout's. A build should get its own `node_modules`, linking every entry but the ones it replaces.
+- A build command that writes into `node_modules` (a postinstall, a native rebuild) writes through the scratch checkout's links into the original checkout's packages. Scratch checkouts now have their own `node_modules` folders with workspace packages pointing into themselves (spec, "How a variant runs"); copying an entry a build writes to is still to do.
 
 ## Bugs from a rabbit-warren export (`wrn <archive>`)
 
