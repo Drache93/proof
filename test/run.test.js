@@ -91,6 +91,26 @@ test('a scenario that hangs is stopped and fails', async (t) => {
   t.ok(/timed out/.test(r.manifest.rules[0].failures[0].reason))
 })
 
+test('a scenario whose trace stops growing is stuck: stopped long before its timeout, naming its last event', async (t) => {
+  const dir = copyCase(t)
+  // one event, then nothing: a wait on a peer that never shows
+  fs.writeFileSync(path.join(dir, 'scenarios', 'sync.js'), "require('fs').writeFileSync(process.env.PROOF_TRACE, JSON.stringify({ v: 1, actor: 'phone', lseq: 0, type: 'msg.sent', data: { id: 'm1' } }) + '\\n')\nsetInterval(() => {}, 1000)\n")
+  fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify({ command: 'node scenarios/{scenario}.js', timeout: 60000, idle: 300 }))
+  const started = Date.now()
+  const r = await runner.run(dir, { seeds: 1, rules: ['LINK-02'] })
+  t.ok(Date.now() - started < 10000, 'stopped at its idle window, not its 60 s timeout')
+  t.is(r.manifest.rules[0].status, 'fail')
+  t.ok(/stuck: no trace event for 0.3 s after msg.sent from phone/.test(r.manifest.rules[0].failures[0].reason), r.manifest.rules[0].failures[0].reason)
+  // no event at all: stuck after twice the window, as it starts
+  fs.writeFileSync(path.join(dir, 'scenarios', 'sync.js'), 'setInterval(() => {}, 1000)\n')
+  const none = await runner.run(dir, { seeds: 1, rules: ['LINK-02'] })
+  t.ok(/stuck: no trace event in its first 0.6 s/.test(none.manifest.rules[0].failures[0].reason), none.manifest.rules[0].failures[0].reason)
+  // idle false: only the timeout stops it
+  fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify({ command: 'node scenarios/{scenario}.js', timeout: 1500, idle: false }))
+  const off = await runner.run(dir, { seeds: 1, rules: ['LINK-02'] })
+  t.ok(/timed out after 1500 ms/.test(off.manifest.rules[0].failures[0].reason), off.manifest.rules[0].failures[0].reason)
+})
+
 test('a scenario in any runtime writes NDJSON to PROOF_TRACE; {scenarios} finds it whatever the cwd', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-sh-'))
   t.teardown(() => fs.rmSync(root, { recursive: true, force: true }))
