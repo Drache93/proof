@@ -6,6 +6,7 @@ const { execFileSync } = require('child_process')
 const { loadContract, lintContract, parseContract } = require('../lib/contract')
 const { checkRule } = require('../lib/check')
 const runner = require('../lib/runner')
+const feature = require('../lib/feature')
 
 const SET = '# Contract: shared@1\n\n## Rules\n\n### SET-01: Bad input is refused\n\n### SET-02: Holds under chaos\n'
 const REPO = '# Contract: repo@1\n\n## Rules\n\n### QC-01: Lint passes\n- proof: determinism\n- check: cmd `true`\n\n### QC-02: Spec clean\n- proof: determinism\n- check: cmd `true`\n'
@@ -458,9 +459,12 @@ test("a part's requirements may live in another repo, pinned: the ACs it covers 
   const at = (covers, requirements) => repo(t, { 'proof/feat/part/proof.json': { requirements }, 'proof/feat/part/contract.md': rules(covers) })
   withEnv({ XDG_CACHE_HOME: tmpdir(t, 'proof-cache-'), PROOF_OFFLINE: undefined }, () => {
     const pinned = { from: 'file://' + dir, ref: sha, path: 'proof/feat/requirements.md' }
-    const met = lintContract(loadContract(part(at('AC1', pinned))))
+    const root = at('AC1', pinned)
+    const met = lintContract(loadContract(part(root)))
     t.alike(met.errors, [])
     t.absent(met.warnings.some((w) => /requirements/.test(w)), 'no warning about missing requirements')
+    const whole = feature.lintFeature(feature.loadFeature(path.join(root, 'proof', 'feat')))
+    t.absent(whole.warnings.some((w) => /requirements/.test(w)), 'nor from the feature its parts pin them for')
     const typo = lintContract(loadContract(part(at('AC1, AC9', pinned))))
     t.alike(typo.errors, [`C-01: covers AC9, which isn't in file://${dir}@${sha.slice(0, 12)}:proof/feat/requirements.md`])
   })
