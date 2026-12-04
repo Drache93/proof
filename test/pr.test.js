@@ -33,10 +33,10 @@ test("pr: green, from a report for this commit: proof's output as it prints it, 
   const md = r.stdout
   t.ok(md.startsWith('<!-- proof:start -->\n```diff\n  proof ci  pr · 1 target · lint → after → before (HEAD~1) → bugs → mixed'), 'opens with proof ci as it prints')
   t.ok(md.includes('\n+   ✔ LINK-02  Every message is applied exactly once, even across a restart\n'), 'met lines are green')
-  t.ok(md.includes('\n               now     met · scenario sync · 30 runs\n               before  not met · sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching, expected == 1,\n'), 'how it is met now, and why it failed before')
+  t.ok(md.includes('\n+              now     ✔ met · scenario sync · 30 runs\n-              before  ✘ not met · sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching, expected == 1,\n'), 'how it is met now, and why it failed before')
   t.ok(md.includes('               bug     catches lag (bugs/lag.patch): put back, this rule fails\n'), 'the bugs it catches')
-  t.ok(md.includes('               before  met · guard: dropped connections were handled'), 'a guard')
-  t.ok(md.includes('               now     met · mixed lane · scenario compat · 10 runs\n'), 'a lane')
+  t.ok(md.includes('+              before  ✔ met · guard: dropped connections were handled'), 'a guard')
+  t.ok(md.includes('+              now     ✔ met · mixed lane · scenario compat · 10 runs\n'), 'a lane')
   t.ok(md.includes('\n+ ✔ green: 5 stages, 1 target, nothing failed'))
   t.absent(md.includes('Why LINK-02'), 'before is in the output, once')
   t.ok(/\*\*LINK-03\*\*, sync seed 1:\n\n```text\n +\d+ +sim +fault\.restart/.test(md), 'a trace excerpt from the passing run')
@@ -55,7 +55,7 @@ test('pr: red shows the failing rule red, says why it fails, and exits 1', (t) =
   t.is(r.code, 1)
   t.ok(r.stdout.includes('\n-   ✘ LINK-02  Every message is applied exactly once, even across a restart\n'), 'not met lines are red')
   t.ok(/\n- ✘ red: \d+ problems? at after/.test(r.stdout))
-  t.ok(r.stdout.includes('-   ✘ LINK-02  Every message is applied exactly once, even across a restart\n               now     not met · sync seed 1: line 41 `once msg.applied {id: $id}`'), 'why it fails, under it')
+  t.ok(r.stdout.includes('-   ✘ LINK-02  Every message is applied exactly once, even across a restart\n-              now     ✘ not met · sync seed 1: line 41 `once msg.applied {id: $id}`'), 'why it fails, under it')
 })
 
 test("pr: gaps and rules that can't run show as proof prints them", (t) => {
@@ -111,8 +111,8 @@ test('pr: a feature: contracts linked at the commit, screenshots inline when hos
     ]
   }
   const md = pr.render(report, { from: root })
-  t.ok(md.includes('+   ✔ APP-01  Applied once\n              now     met · scenario sync · 3 runs\n'), 'each part as proof prints it, with how')
-  t.ok(md.includes('    inherit · repo@1\n+   ✔ QC-01   Lint passes\n              now     met · cmd true\n'))
+  t.ok(md.includes('+   ✔ APP-01  Applied once\n+             now     ✔ met · scenario sync · 3 runs\n'), 'each part as proof prints it, with how')
+  t.ok(md.includes('    inherit · repo@1\n+   ✔ QC-01   Lint passes\n+             now     ✔ met · cmd true\n'))
   t.ok(md.includes('    – QC-01  Lint passes\n             waived  no code in this part'), 'a waiver and why')
   t.ok(md.includes('<sub>Rules: <code>proof/feat/app/contract.md</code>, <code>proof/feat/docs/contract.md</code>'))
   t.ok(md.includes('- app/login@e2e seed 1: start: `proof/feat/app/.proof/lanes/e2e/runs/r/shots/login/1/start.png`'), 'screenshots listed, not linked')
@@ -122,8 +122,8 @@ test('pr: a feature: contracts linked at the commit, screenshots inline when hos
   const repoLinked = pr.render(report, { from: root, repo: 'acme/app' })
   t.ok(repoLinked.includes('<a href="https://github.com/acme/app/blob/' + 'a'.repeat(40) + '/proof/feat/app/contract.md"><code>proof/feat/app/contract.md</code></a>'), 'contracts link to the commit')
   const carded = pr.render(report, { from: root, card: 'https://example.com/card.svg' })
-  t.ok(carded.startsWith('<!-- proof:start -->\n<a href="https://example.com/card.svg"><img src="https://example.com/card.svg" alt="✔ green: 1 stage, 1 target, nothing failed" width="100%"></a>\n'), 'the output as an image first')
-  t.ok(carded.includes("<details><summary>proof's output, as text</summary>\n\n```diff\n"), 'and as text, folded')
+  t.ok(carded.startsWith('<!-- proof:start -->\n```diff\n'), 'the output as text first: it reads everywhere')
+  t.ok(carded.includes('<details><summary>proof\'s output, as an image</summary>\n\n<a href="https://example.com/card.svg"><img src="https://example.com/card.svg" alt="✔ green: 1 stage, 1 target, nothing failed" width="100%"></a>\n'), 'and as an image, folded')
   t.is(pr.render(report, { from: root }), md, 'deterministic')
 })
 
@@ -231,9 +231,9 @@ test('story: a why that stopped several rules before the change is said once, an
   const out = T.story(report)
   t.is(out.split(why).length - 1, 1, 'the shared why once')
   t.ok(out.includes('before the change, at main: what stopped more than one rule\n  ①  ' + why))
-  t.ok(/R-01[^\n]*\n(?:.*\n)*?\s+before\s+not met · after: ① in a; e2e: b seed 1: no row for B\n/.test(out), out)
-  t.ok(/before\s+not met · ① in c\n/.test(out))
-  t.ok(/before\s+not met · a seed 1: only this one\n/.test(out), 'a why only one rule had stays with it')
+  t.ok(/R-01[^\n]*\n(?:.*\n)*?\s+before\s+✘ not met · after: ① in a; e2e: b seed 1: no row for B\n/.test(out), out)
+  t.ok(/before\s+✘ not met · ① in c\n/.test(out))
+  t.ok(/before\s+✘ not met · a seed 1: only this one\n/.test(out), 'a why only one rule had stays with it')
 })
 
 test('the text block: met lines green, not met red, before the change too; wrapped lines keep their colour', (t) => {
