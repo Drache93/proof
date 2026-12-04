@@ -1,5 +1,4 @@
-const test = require('node:test')
-const assert = require('node:assert')
+const test = require('brittle')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
@@ -41,30 +40,28 @@ function session() {
   }
 }
 
-test('mcp: initialize, list, run, step and a tool error', async () => {
+test('mcp: initialize, list, run, step and a tool error', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-mcp-'))
   fs.cpSync(path.join(__dirname, '..', 'examples', 'linking'), dir, { recursive: true, filter: (src) => !src.includes('.proof') })
   const s = session()
-  try {
-    const init = await s.call('initialize', { protocolVersion: '2025-06-18' })
-    assert.strictEqual(init.result.serverInfo.name, 'proof')
-    assert.match(init.result.instructions, /never edit a check block/)
-    const list = await s.call('tools/list', {})
-    assert.ok(list.result.tools.some((t) => t.name === 'proof_run'))
+  t.teardown(() => s.close(), { force: true })
+  t.teardown(() => fs.rmSync(dir, { recursive: true, force: true }), { force: true })
+  const init = await s.call('initialize', { protocolVersion: '2025-06-18' })
+  t.is(init.result.serverInfo.name, 'proof')
+  t.ok(/never edit a check block/.test(init.result.instructions))
+  const list = await s.call('tools/list', {})
+  t.ok(list.result.tools.some((tool) => tool.name === 'proof_run'))
 
-    const lint = await s.tool('proof_lint', { contract: path.join(dir, 'contract.md') })
-    assert.strictEqual(lint.rules.length, 3)
+  const lint = await s.tool('proof_lint', { contract: path.join(dir, 'contract.md') })
+  t.is(lint.rules.length, 3)
 
-    const run = await s.tool('proof_run', { case: dir, seeds: 5 })
-    assert.match(run.markdown, /LINK-02 .* \| ✅ met \|/)
-    assert.strictEqual(run.baselined, true)
+  const run = await s.tool('proof_run', { case: dir, seeds: 5 })
+  t.ok(/LINK-02 .* \| ✅ met \|/.test(run.markdown))
+  t.is(run.baselined, true)
 
-    const missing = await s.tool('proof_step', { trace: path.join(dir, 'nope.ndjson'), step: 1 })
-    assert.match(missing.error, /ENOENT/)
+  const missing = await s.tool('proof_step', { trace: path.join(dir, 'nope.ndjson'), step: 1 })
+  t.ok(/ENOENT/.test(missing.error))
 
-    const unknown = await s.call('tools/call', { name: 'nope', arguments: {} })
-    assert.strictEqual(unknown.error.code, -32602)
-  } finally {
-    await s.close()
-  }
+  const unknown = await s.call('tools/call', { name: 'nope', arguments: {} })
+  t.is(unknown.error.code, -32602)
 })

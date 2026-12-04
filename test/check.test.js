@@ -1,5 +1,4 @@
-const test = require('node:test')
-const assert = require('node:assert')
+const test = require('brittle')
 const { parseContract, checkRule } = require('../index')
 
 const CONTRACT = `# Contract: t@0
@@ -44,115 +43,112 @@ count b.x <= 5
 \`\`\`
 `
 
-function t(scenario, seed, rows) {
+function traceOf(scenario, seed, rows) {
   return { scenario, seed, file: `${scenario}/${seed}`, events: rows.map(([actor, type, data], seq) => ({ v: 1, seq, actor, lseq: seq, type, data })) }
 }
 
-test('reads rules, fields, fences and the events table', () => {
+test('reads rules, fields, fences and the events table', (t) => {
   const c = parseContract(CONTRACT)
-  assert.strictEqual(c.name, 't@0')
-  assert.deepStrictEqual(
-    c.rules.map((r) => r.id),
-    ['T-01', 'T-02', 'T-03', 'T-04']
-  )
-  assert.strictEqual(c.rules[0].seeds, 3)
-  assert.ok(c.rules[0].ast)
-  assert.ok(c.rules[1].ast)
-  assert.strictEqual(c.rules[2].human, true)
-  assert.strictEqual(c.rules[3].scenarios, '*')
-  assert.deepStrictEqual(c.events.volatile.get('b.x'), ['key'])
+  t.is(c.name, 't@0')
+  t.alike(c.rules.map((r) => r.id), ['T-01', 'T-02', 'T-03', 'T-04'])
+  t.is(c.rules[0].seeds, 3)
+  t.ok(c.rules[0].ast)
+  t.ok(c.rules[1].ast)
+  t.is(c.rules[2].human, true)
+  t.is(c.rules[3].scenarios, '*')
+  t.alike(c.events.volatile.get('b.x'), ['key'])
 })
 
-test('a rule using an undeclared event is refused', () => {
-  assert.throws(() => parseContract(CONTRACT.replace('once b.x', 'once z.x')), /"z.x", which isn't in the Events table/)
+test('a rule using an undeclared event is refused', (t) => {
+  t.exception(() => parseContract(CONTRACT.replace('once b.x', 'once z.x')), /"z.x", which isn't in the Events table/)
 })
 
-test('bad check syntax names the rule and line', () => {
-  assert.throws(() => parseContract(CONTRACT.replace('once b.x {id: $i}', 'once b.x {id $i}')), /T-01: line 20/)
+test('bad check syntax names the rule and line', (t) => {
+  t.exception(() => parseContract(CONTRACT.replace('once b.x {id: $i}', 'once b.x {id $i}')), /T-01: line 20/)
 })
 
-test('pass, fail with seeds, human', () => {
+test('pass, fail with seeds, human', (t) => {
   const c = parseContract(CONTRACT)
-  const traces = [t('s1', 1, [['p', 'a.x', { id: 1 }], ['p', 'b.x', { id: 1 }], ['p', 'c.x', {}]]), t('s1', 2, [['p', 'a.x', { id: 1 }]])]
+  const traces = [traceOf('s1', 1, [['p', 'a.x', { id: 1 }], ['p', 'b.x', { id: 1 }], ['p', 'c.x', {}]]), traceOf('s1', 2, [['p', 'a.x', { id: 1 }]])]
   const r = checkRule(c.rules[0], traces)
-  assert.strictEqual(r.status, 'fail')
-  assert.deepStrictEqual(r.seeds, [{ scenario: 's1', seed: 2 }])
-  assert.strictEqual(checkRule(c.rules[0], traces.slice(0, 1)).status, 'pass')
-  assert.strictEqual(checkRule(c.rules[2], traces).status, 'human')
+  t.is(r.status, 'fail')
+  t.alike(r.seeds, [{ scenario: 's1', seed: 2 }])
+  t.is(checkRule(c.rules[0], traces.slice(0, 1)).status, 'pass')
+  t.is(checkRule(c.rules[2], traces).status, 'human')
 })
 
-test('no vacuous passes', () => {
+test('no vacuous passes', (t) => {
   const c = parseContract(CONTRACT)
   // c.x never emitted: "never c.x" proves nothing
-  const silent = checkRule(c.rules[1], [t('s1', 1, [['p', 'a.x', { id: 1 }], ['p', 'b.x', { id: 1 }]])])
-  assert.strictEqual(silent.status, 'cant-run')
-  assert.match(silent.reason, /never emitted in any run.*: c.x/)
+  const silent = checkRule(c.rules[1], [traceOf('s1', 1, [['p', 'a.x', { id: 1 }], ['p', 'b.x', { id: 1 }]])])
+  t.is(silent.status, 'cant-run')
+  t.ok(/never emitted in any run.*: c.x/.test(silent.reason))
   // The anchor never matched
-  const noAnchor = checkRule(c.rules[0], [t('s1', 1, [['p', 'b.x', { id: 1 }]])])
-  assert.strictEqual(noAnchor.status, 'cant-run')
+  const noAnchor = checkRule(c.rules[0], [traceOf('s1', 1, [['p', 'b.x', { id: 1 }]])])
+  t.is(noAnchor.status, 'cant-run')
   // An expected event that never happened is a failure, not can't-run
-  const missing = checkRule(c.rules[0], [t('s1', 1, [['p', 'a.x', { id: 1 }], ['p', 'c.x', {}]])])
-  assert.strictEqual(missing.status, 'fail')
+  const missing = checkRule(c.rules[0], [traceOf('s1', 1, [['p', 'a.x', { id: 1 }], ['p', 'c.x', {}]])])
+  t.is(missing.status, 'fail')
   // "at most" over an event that never happened proves nothing
-  const atMost = checkRule(c.rules[3], [t('s1', 1, [['p', 'a.x', { id: 1 }]])], { allScenarios: ['s1'] })
-  assert.strictEqual(atMost.status, 'cant-run')
+  const atMost = checkRule(c.rules[3], [traceOf('s1', 1, [['p', 'a.x', { id: 1 }]])], { allScenarios: ['s1'] })
+  t.is(atMost.status, 'cant-run')
   // Scenario not run at all
-  assert.match(checkRule(c.rules[0], []).reason, /scenario not run: s1/)
+  t.ok(/scenario not run: s1/.test(checkRule(c.rules[0], []).reason))
 })
 
-test('an anchor that never matches is cant-run', () => {
+test('an anchor that never matches is cant-run', (t) => {
   const c = parseContract(CONTRACT.replace('forall a.x {id: $i}', 'forall a.x {id: 99}'))
-  const r = checkRule(c.rules[0], [t('s1', 1, [['p', 'a.x', { id: 1 }], ['p', 'b.x', { id: 1 }]])])
-  assert.strictEqual(r.status, 'cant-run')
-  assert.match(r.reason, /never matched/)
+  const r = checkRule(c.rules[0], [traceOf('s1', 1, [['p', 'a.x', { id: 1 }], ['p', 'b.x', { id: 1 }]])])
+  t.is(r.status, 'cant-run')
+  t.ok(/never matched/.test(r.reason))
 })
 
-test('a crashed scenario fails the rules that use it', () => {
+test('a crashed scenario fails the rules that use it', (t) => {
   const c = parseContract(CONTRACT)
-  const crashed = Object.assign(t('s1', 4, []), { crashed: 'exited with 1: Error: boom' })
+  const crashed = Object.assign(traceOf('s1', 4, []), { crashed: 'exited with 1: Error: boom' })
   const r = checkRule(c.rules[0], [crashed])
-  assert.strictEqual(r.status, 'fail')
-  assert.match(r.failures[0].reason, /boom/)
+  t.is(r.status, 'fail')
+  t.ok(/boom/.test(r.failures[0].reason))
 })
 
-test('every scenario means every scenario that was written', () => {
+test('every scenario means every scenario that was written', (t) => {
   const c = parseContract(CONTRACT)
-  const r = checkRule(c.rules[3], [t('s1', 1, [['p', 'b.x', { id: 1 }]]), t('s2', 1, [['p', 'b.x', { id: 1 }]])], { allScenarios: ['s1', 's2'] })
-  assert.strictEqual(r.status, 'pass')
-  assert.strictEqual(r.runs, 2)
+  const r = checkRule(c.rules[3], [traceOf('s1', 1, [['p', 'b.x', { id: 1 }]]), traceOf('s2', 1, [['p', 'b.x', { id: 1 }]])], { allScenarios: ['s1', 's2'] })
+  t.is(r.status, 'pass')
+  t.is(r.runs, 2)
 })
 
-test('lint: acceptance criteria coverage', () => {
+test('lint: acceptance criteria coverage', (t) => {
   const { lintContract, parseRequirements } = require('../lib/contract')
   const c = parseContract(CONTRACT.replace('- proof: determinism\n- scenario: s1\n- seeds: 3', '- proof: determinism\n- covers: AC1, AC9\n- scenario: s1\n- seeds: 3'))
   c.requirements = parseRequirements('- **AC1:** one\n- **AC2:** two\n')
   const l = lintContract(c)
-  assert.ok(l.errors.some((e) => /covers AC9, which isn't in requirements.md/.test(e)))
-  assert.ok(l.errors.some((e) => /AC2 is not covered/.test(e)))
-  assert.ok(!l.errors.some((e) => /AC1 is not covered/.test(e)))
+  t.ok(l.errors.some((e) => /covers AC9, which isn't in requirements.md/.test(e)))
+  t.ok(l.errors.some((e) => /AC2 is not covered/.test(e)))
+  t.absent(l.errors.some((e) => /AC1 is not covered/.test(e)))
 })
 
-test('a command check passes on exit 0 and fails with its output', () => {
+test('a command check passes on exit 0 and fails with its output', (t) => {
   const c = parseContract(CONTRACT.replace('### T-03: judgement\n- proof: human', '### T-03: repo\n- proof: determinism\n- check: cmd `git diff --quiet`'))
   const rule = c.rules[2]
-  assert.strictEqual(rule.command, 'git diff --quiet')
-  assert.strictEqual(checkRule(rule, [], { commands: new Map([['T-03', { code: 0 }]]) }).status, 'pass')
+  t.is(rule.command, 'git diff --quiet')
+  t.is(checkRule(rule, [], { commands: new Map([['T-03', { code: 0 }]]) }).status, 'pass')
   const bad = checkRule(rule, [], { commands: new Map([['T-03', { code: 1, output: 'spec/mesh changed' }]]) })
-  assert.strictEqual(bad.status, 'fail')
-  assert.match(bad.failures[0].reason, /spec\/mesh changed/)
-  assert.strictEqual(checkRule(rule, []).status, 'cant-run')
+  t.is(bad.status, 'fail')
+  t.ok(/spec\/mesh changed/.test(bad.failures[0].reason))
+  t.is(checkRule(rule, []).status, 'cant-run')
 })
 
-test('a paths check needs every listed path taken across runs, and no unlisted one', () => {
+test('a paths check needs every listed path taken across runs, and no unlisted one', (t) => {
   const src = '# Contract: p@0\n\n## Rules\n\n### P-01: every path\n- proof: internals\n- scenario: a, b\n- check: paths decision\n\n```text paths\nrunner/here\nrunner/named   # a comment\n```\n'
   const rule = parseContract(src).rules[0]
-  assert.deepStrictEqual(rule.paths, { type: 'decision', list: ['runner/here', 'runner/named'] })
+  t.alike(rule.paths, { type: 'decision', list: ['runner/here', 'runner/named'] })
   const ev = (path) => ({ seq: 0, actor: 'x', type: 'decision', data: { point: 'runner', path } })
   const tr = (scenario, ...paths) => ({ scenario, seed: 1, events: paths.map(ev) })
-  assert.strictEqual(checkRule(rule, [tr('a', 'here'), tr('b', 'named')], { allScenarios: ['a', 'b'] }).status, 'pass')
+  t.is(checkRule(rule, [tr('a', 'here'), tr('b', 'named')], { allScenarios: ['a', 'b'] }).status, 'pass')
   const missed = checkRule(rule, [tr('a', 'here'), tr('b', 'here')], { allScenarios: ['a', 'b'] })
-  assert.strictEqual(missed.status, 'fail')
-  assert.deepStrictEqual(missed.paths.missed, ['runner/named'])
+  t.is(missed.status, 'fail')
+  t.alike(missed.paths.missed, ['runner/named'])
   const extra = checkRule(rule, [tr('a', 'here', 'named'), tr('b', 'auto')], { allScenarios: ['a', 'b'] })
-  assert.match(extra.failures[0].reason, /not in the contract: runner\/auto/)
+  t.ok(/not in the contract: runner\/auto/.test(extra.failures[0].reason))
 })

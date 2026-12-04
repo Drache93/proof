@@ -1,6 +1,5 @@
 // The command line: help, flags, and output that is pretty for people and plain for machines
-const test = require('node:test')
-const assert = require('node:assert')
+const test = require('brittle')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
@@ -19,8 +18,9 @@ function proof(args, env = {}) {
   return { code: r.status, stdout: r.stdout, stderr: r.stderr }
 }
 
-function copyCase() {
+function copyCase(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-cli-'))
+  t.teardown(() => fs.rmSync(dir, { recursive: true, force: true }))
   fs.cpSync(EXAMPLE, dir, { recursive: true, filter: (src) => !src.includes('.proof') })
   return dir
 }
@@ -38,134 +38,134 @@ const COMMANDS = {
   mcp: []
 }
 
-test('every command has its own help, with --help and with proof help', () => {
+test('every command has its own help, with --help and with proof help', (t) => {
   const top = proof(['--help'])
-  assert.strictEqual(top.code, 0)
-  for (const name of Object.keys(COMMANDS)) assert.match(top.stdout, new RegExp(`^\\s+${name}\\s+\\S`, 'm'), name + ' listed')
+  t.is(top.code, 0)
+  for (const name of Object.keys(COMMANDS)) t.ok(new RegExp(`^\\s+${name}\\s+\\S`, 'm').test(top.stdout), name + ' listed')
 
   for (const [name, wants] of Object.entries(COMMANDS)) {
     const h = proof([name, '--help'])
-    assert.strictEqual(h.code, 0, name)
-    assert.match(h.stdout, new RegExp(`proof ${name} `), name)
-    for (const w of wants) assert.ok(h.stdout.includes(w), `${name} --help mentions ${w}`)
-    assert.strictEqual(proof(['help', name]).stdout, h.stdout, `proof help ${name}`)
-    assert.strictEqual(proof([name, '-h']).stdout, h.stdout, `proof ${name} -h`)
+    t.is(h.code, 0, name)
+    t.ok(new RegExp(`proof ${name} `).test(h.stdout), name)
+    for (const w of wants) t.ok(h.stdout.includes(w), `${name} --help mentions ${w}`)
+    t.is(proof(['help', name]).stdout, h.stdout, `proof help ${name}`)
+    t.is(proof([name, '-h']).stdout, h.stdout, `proof ${name} -h`)
   }
-  assert.strictEqual(proof([]).stdout, top.stdout)
+  t.is(proof([]).stdout, top.stdout)
 })
 
-test('usage mistakes exit 2 with a message on stderr', () => {
+test('usage mistakes exit 2 with a message on stderr', (t) => {
   const missing = proof(['run'])
-  assert.strictEqual(missing.code, 2)
-  assert.strictEqual(missing.stdout, '')
-  assert.match(missing.stderr, /missing <case>/)
-  assert.match(missing.stderr, /usage: proof run \[flags\] <case>/)
-  assert.match(proof(['nope']).stderr, /unknown command "nope"/)
-  assert.match(proof(['lint', 'x', '--bogus']).stderr, /unknown flag --bogus/)
+  t.is(missing.code, 2)
+  t.is(missing.stdout, '')
+  t.ok(/missing <case>/.test(missing.stderr))
+  t.ok(/usage: proof run \[flags\] <case>/.test(missing.stderr))
+  t.ok(/unknown command "nope"/.test(proof(['nope']).stderr))
+  t.ok(/unknown flag --bogus/.test(proof(['lint', 'x', '--bogus']).stderr))
   const mode = proof(['run', 'x', '--mode', 'loose'])
-  assert.strictEqual(mode.code, 2)
-  assert.match(mode.stderr, /--mode is one of strict, causal/)
-  assert.match(proof(['run', EXAMPLE, '--seeds', 'many']).stderr, /--seeds takes a whole number/)
+  t.is(mode.code, 2)
+  t.ok(/--mode is one of strict, causal/.test(mode.stderr))
+  t.ok(/--seeds takes a whole number/.test(proof(['run', EXAMPLE, '--seeds', 'many']).stderr))
 })
 
-test('--rules is an alias of --rule, and both take ID,ID', () => {
-  const dir = copyCase()
+test('--rules is an alias of --rule, and both take ID,ID', (t) => {
+  const dir = copyCase(t)
   const ids = (r) => JSON.parse(r.stdout).manifest.rules.map((x) => x.id)
   const plural = proof(['run', dir, '--rules', 'LINK-03', '--json'])
-  assert.strictEqual(plural.code, 0, plural.stderr)
-  assert.deepStrictEqual(ids(plural), ['LINK-03'])
-  assert.strictEqual(JSON.parse(plural.stdout).baselined, false)
-  assert.deepStrictEqual(ids(proof(['run', dir, '--rule', 'LINK-02,LINK-03', '--seeds', '1', '--json'])), ['LINK-02', 'LINK-03'])
-  assert.deepStrictEqual(ids(proof(['run', dir, '--rule', 'LINK-02', '--rules', 'LINK-03', '--seeds', '1', '--json'])), ['LINK-02', 'LINK-03'])
-  assert.match(proof(['run', dir, '--rules', 'NOPE-01']).stderr, /unknown rule: NOPE-01/)
+  t.is(plural.code, 0, plural.stderr)
+  t.alike(ids(plural), ['LINK-03'])
+  t.is(JSON.parse(plural.stdout).baselined, false)
+  t.alike(ids(proof(['run', dir, '--rule', 'LINK-02,LINK-03', '--seeds', '1', '--json'])), ['LINK-02', 'LINK-03'])
+  t.alike(ids(proof(['run', dir, '--rule', 'LINK-02', '--rules', 'LINK-03', '--seeds', '1', '--json'])), ['LINK-02', 'LINK-03'])
+  t.ok(/unknown rule: NOPE-01/.test(proof(['run', dir, '--rules', 'NOPE-01']).stderr))
 })
 
-test('--json is never coloured, even when colour is forced', () => {
-  const dir = copyCase()
+test('--json is never coloured, even when colour is forced', (t) => {
+  const dir = copyCase(t)
   for (const args of [['lint', dir, '--json'], ['run', dir, '--seeds', '2', '--json'], ['cases', '--json']]) {
     const r = proof(args, { FORCE_COLOR: '1', COLORTERM: 'truecolor' })
-    assert.doesNotMatch(r.stdout, ESC, args.join(' '))
-    assert.doesNotThrow(() => JSON.parse(r.stdout), args.join(' '))
+    t.absent(ESC.test(r.stdout), args.join(' '))
+    t.execution(() => JSON.parse(r.stdout), args.join(' '))
   }
 })
 
-test('human output: coloured only when asked, symbols always', () => {
-  const dir = copyCase()
+test('human output: coloured only when asked, symbols always', (t) => {
+  const dir = copyCase(t)
   // an answer set: LINK-03 answers one of its rules, the other is waived
   fs.writeFileSync(path.join(dir, 'set.md'), '# Contract: demo-set@1\n\n### LINK-03: Feels right\n\n### DEMO-01: Holds at scale\n')
   const config = JSON.parse(fs.readFileSync(path.join(dir, 'proof.json'), 'utf8'))
   fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify(Object.assign(config, { rulesets: [{ from: 'set.md', as: 'answer' }] })))
   fs.appendFileSync(path.join(dir, 'contract.md'), '\n## Waivers\n\n- DEMO-01: two peers have no scale\n')
   const piped = proof(['run', dir, '--seeds', '2'])
-  assert.strictEqual(piped.code, 0)
-  assert.doesNotMatch(piped.stdout + piped.stderr, ESC, 'no colour and no progress line when not a terminal')
-  assert.match(piped.stdout, /^proof run {2}toy-linking@0 · strict order · sync ×2$/m)
-  assert.match(piped.stdout, /^ {2}✔ LINK-01 {2,}A dropped connection/m)
-  assert.match(piped.stdout, /^ {2}◉ LINK-03 {2,}The link feels instant/m)
-  assert.match(piped.stdout, /^ {2}answer · demo-set@1\n {2}◉ LINK-03/m)
-  assert.match(piped.stdout, /^ {2}waived\n {2}– DEMO-01 {2,}Holds at scale\n +two peers have no scale/m)
-  assert.match(piped.stdout, /^2 ✔ met · 1 ◉ human · 1 – waived/m)
-  assert.match(piped.stdout, /^manifest {2}.*manifest\.md$/m)
+  t.is(piped.code, 0)
+  t.absent(ESC.test(piped.stdout + piped.stderr), 'no colour and no progress line when not a terminal')
+  t.ok(/^proof run {2}toy-linking@0 · strict order · sync ×2$/m.test(piped.stdout))
+  t.ok(/^ {2}✔ LINK-01 {2,}A dropped connection/m.test(piped.stdout))
+  t.ok(/^ {2}◉ LINK-03 {2,}The link feels instant/m.test(piped.stdout))
+  t.ok(/^ {2}answer · demo-set@1\n {2}◉ LINK-03/m.test(piped.stdout))
+  t.ok(/^ {2}waived\n {2}– DEMO-01 {2,}Holds at scale\n +two peers have no scale/m.test(piped.stdout))
+  t.ok(/^2 ✔ met · 1 ◉ human · 1 – waived/m.test(piped.stdout))
+  t.ok(/^manifest {2}.*manifest\.md$/m.test(piped.stdout))
 
   const failing = proof(['run', dir, '--seeds', '2'], { LINK_BUG: 'lag' })
-  assert.strictEqual(failing.code, 1)
-  assert.match(failing.stdout, /✘ LINK-02 {2,}Every message/)
-  assert.match(failing.stdout, /^ +2 failing: sync seed 1: /m)
-  assert.match(failing.stdout, /✘ Met in the baseline, not met now: LINK-02 \(not met\)/)
+  t.is(failing.code, 1)
+  t.ok(/✘ LINK-02 {2,}Every message/.test(failing.stdout))
+  t.ok(/^ +2 failing: sync seed 1: /m.test(failing.stdout))
+  t.ok(/✘ Met in the baseline, not met now: LINK-02 \(not met\)/.test(failing.stdout))
 
   const forced = proof(['lint', dir], { FORCE_COLOR: '1' })
-  assert.match(forced.stdout, ESC)
-  assert.match(forced.stdout, /\x1b\[38;5;43m/, '256-colour teal without COLORTERM')
-  assert.match(proof(['lint', dir], { FORCE_COLOR: '1', COLORTERM: 'truecolor' }).stdout, /\x1b\[38;2;38;215;196m/)
-  assert.doesNotMatch(proof(['lint', dir], { FORCE_COLOR: '1', NO_COLOR: '1' }).stdout, ESC, 'NO_COLOR wins')
-  assert.doesNotMatch(proof(['lint', dir], { FORCE_COLOR: '0' }).stdout, ESC)
+  t.ok(ESC.test(forced.stdout))
+  t.ok(/\x1b\[38;5;43m/.test(forced.stdout), '256-colour teal without COLORTERM')
+  t.ok(/\x1b\[38;2;38;215;196m/.test(proof(['lint', dir], { FORCE_COLOR: '1', COLORTERM: 'truecolor' }).stdout))
+  t.absent(ESC.test(proof(['lint', dir], { FORCE_COLOR: '1', NO_COLOR: '1' }).stdout), 'NO_COLOR wins')
+  t.absent(ESC.test(proof(['lint', dir], { FORCE_COLOR: '0' }).stdout))
 })
 
-test('lint styles kinds, warnings and errors', () => {
-  const dir = copyCase()
+test('lint styles kinds, warnings and errors', (t) => {
+  const dir = copyCase(t)
   const r = proof(['lint', dir])
-  assert.strictEqual(r.code, 0)
-  assert.match(r.stdout, /^ {2}LINK-01 {2}check {3}A dropped connection/m)
-  assert.match(r.stdout, /^! event conn\.opened is declared but no rule uses it$/m)
-  assert.match(r.stdout, /^✔ no errors · \d+ warnings$/m)
+  t.is(r.code, 0)
+  t.ok(/^ {2}LINK-01 {2}check {3}A dropped connection/m.test(r.stdout))
+  t.ok(/^! event conn\.opened is declared but no rule uses it$/m.test(r.stdout))
+  t.ok(/^✔ no errors · \d+ warnings$/m.test(r.stdout))
   fs.appendFileSync(path.join(dir, 'contract.md'), '\n### LINK-04: nothing proves it\n')
   const bad = proof(['lint', dir])
-  assert.strictEqual(bad.code, 1)
-  assert.match(bad.stdout, /^✘ LINK-04: no proof kind$/m)
-  assert.match(bad.stdout, /^✘ 2 errors · 5 warnings$/m)
+  t.is(bad.code, 1)
+  t.ok(/^✘ LINK-04: no proof kind$/m.test(bad.stdout))
+  t.ok(/^✘ 2 errors · 5 warnings$/m.test(bad.stdout))
 })
 
-test('check takes many traces, with flags after them', () => {
-  const dir = copyCase()
+test('check takes many traces, with flags after them', (t) => {
+  const dir = copyCase(t)
   const run = JSON.parse(proof(['run', dir, '--seeds', '2', '--json']).stdout)
   const traces = [1, 2].map((seed) => path.join(run.traces, 'sync', seed + '.ndjson'))
   const r = proof(['check', path.join(dir, 'contract.md'), ...traces, '--rules', 'LINK-02', '--json'])
-  assert.strictEqual(r.code, 0, r.stderr)
+  t.is(r.code, 0, r.stderr)
   const m = JSON.parse(r.stdout)
-  assert.strictEqual(m.runs, 2)
-  assert.deepStrictEqual(m.rules.map((x) => [x.id, x.status]), [['LINK-02', 'pass']])
+  t.is(m.runs, 2)
+  t.alike(m.rules.map((x) => [x.id, x.status]), [['LINK-02', 'pass']])
 })
 
-test('the manifest shows a GitHub emoji beside each status', () => {
+test('the manifest shows a GitHub emoji beside each status', (t) => {
   const contract = { name: 'c@0' }
   const results = ['pass', 'fail', 'unproven', 'cant-run', 'human', 'waived'].map((status, i) => ({ id: `C-0${i + 1}`, title: status, status, runs: 1, seeds: [{}], failures: [{ reason: 'boom' }], unproven: [{ reason: 'maybe' }], reason: 'why' }))
   const md = manifest.markdown(manifest.build({ contract, results, runs: 1, mode: 'strict', runId: 'x' }), { regressed: [], fixed: [] })
-  for (const cell of ['✅ met', '❌ not met', '⚠️ unproven', "⛔ can't run", '👀 human', '➖ waived']) assert.ok(md.includes(`| ${cell} |`), cell)
-  assert.match(md, /✅ 1 met, ❌ 1 not met, ⚠️ 1 unproven, ⛔ 1 can't run, 👀 1 human, ➖ 1 waived\n$/)
+  for (const cell of ['✅ met', '❌ not met', '⚠️ unproven', "⛔ can't run", '👀 human', '➖ waived']) t.ok(md.includes(`| ${cell} |`), cell)
+  t.ok(/✅ 1 met, ❌ 1 not met, ⚠️ 1 unproven, ⛔ 1 can't run, 👀 1 human, ➖ 1 waived\n$/.test(md))
 })
 
-test('style: colour follows NO_COLOR, FORCE_COLOR and the terminal', () => {
+test('style: colour follows NO_COLOR, FORCE_COLOR and the terminal', (t) => {
   const tty = { isTTY: true, columns: 40 }
-  assert.strictEqual(style.colorEnabled(tty, {}), true)
-  assert.strictEqual(style.colorEnabled({}, {}), false)
-  assert.strictEqual(style.colorEnabled({}, { FORCE_COLOR: '1' }), true)
-  assert.strictEqual(style.colorEnabled(tty, { FORCE_COLOR: '0' }), false)
-  assert.strictEqual(style.colorEnabled(tty, { NO_COLOR: '1' }), false)
-  assert.strictEqual(style.colorEnabled(tty, { TERM: 'dumb' }), false)
+  t.is(style.colorEnabled(tty, {}), true)
+  t.is(style.colorEnabled({}, {}), false)
+  t.is(style.colorEnabled({}, { FORCE_COLOR: '1' }), true)
+  t.is(style.colorEnabled(tty, { FORCE_COLOR: '0' }), false)
+  t.is(style.colorEnabled(tty, { NO_COLOR: '1' }), false)
+  t.is(style.colorEnabled(tty, { TERM: 'dumb' }), false)
   const plain = style.create({ stream: {}, env: {} })
-  assert.strictEqual(plain.status('fail'), '✘')
-  assert.strictEqual(plain.columns, Infinity)
-  assert.strictEqual(style.create({ stream: tty, env: {} }).columns, 40)
-  assert.strictEqual(style.fit('abcdef', 4), 'abc…')
-  assert.deepStrictEqual(style.wrap('one two three four five', 10, 2), ['one two', 'three fou…'])
+  t.is(plain.status('fail'), '✘')
+  t.is(plain.columns, Infinity)
+  t.is(style.create({ stream: tty, env: {} }).columns, 40)
+  t.is(style.fit('abcdef', 4), 'abc…')
+  t.alike(style.wrap('one two three four five', 10, 2), ['one two', 'three fou…'])
 })

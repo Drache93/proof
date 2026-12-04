@@ -25,10 +25,10 @@ proof replay examples/linking sync 1 --times 5
 proof step <trace> 8                         # the events around the failure
 proof run examples/linking --rule LINK-02 --json   # machine-readable, never coloured
 proof --help                                 # every command; proof <command> --help for its flags
-npm test
+npm test                                     # the tests, under brittle (brittle-node test/*.test.js)
 ```
 
-Output on a terminal is coloured (✔ met, ✘ not met, ? unproven, ⊘ can't run, ◉ human, – waived), with a live progress line while scenarios run. `NO_COLOR` turns colour off, `FORCE_COLOR=1` forces it on; piped output keeps the symbols without colour. Its one dependency is the command line parser, [paparam](https://github.com/holepunchto/paparam) (`npm install`).
+Output on a terminal is coloured (✔ met, ✘ not met, ? unproven, ⊘ can't run, ◉ human, – waived), with a live progress line while scenarios run. `NO_COLOR` turns colour off, `FORCE_COLOR=1` forces it on; piped output keeps the symbols without colour. Its one dependency is the command line parser, [paparam](https://github.com/holepunchto/paparam) (`npm install`); the tests use [brittle](https://github.com/holepunchto/brittle), a dev dependency.
 
 ## Rule sets
 
