@@ -1,0 +1,14 @@
+diff --git a/link.js b/link.js
+index 3aad37d..4058d36 100644
+--- a/link.js
++++ b/link.js
+@@ -49,7 +49,8 @@ module.exports = function link(trace) {
+     },
+     // The connection dropped under the phone
+     dropped() {
+-      phone.emit('conn.error_handled', { conn })
++      // Nothing listens for the socket's error, so it is thrown instead of handled
++      throw new Error('Connection reset by peer')
+       phone.emit('conn.closed', { conn })
+       // Whatever was on the wire is lost; the phone resends it on a new connection
+       const lost = inflight

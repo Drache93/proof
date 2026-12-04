@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="909" height="365" viewBox="0 0 909 365" role="img" aria-label="A terminal session, rules and checks: sed -n 33,41p linking/contract.md; proof check linking lag-seed-1.ndjson --rule LINK-02; grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check linking quiet.ndjson">
+<svg xmlns="http://www.w3.org/2000/svg" width="909" height="365" viewBox="0 0 909 365" role="img" aria-label="A terminal session, rules and checks: sed -n 34,42p linking/contract.md; proof check linking lag-seed-1.ndjson --rule LINK-02; grep -v msg.sent ok-seed-1.ndjson &gt; quiet.ndjson; proof check linking quiet.ndjson">
 <style>
 text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;font-size:14px;fill:#d7e2e0;white-space:pre;font-variant-ligatures:none}
 .cap{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:600;fill:#26d7c4;white-space:normal}
@@ -126,19 +126,19 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l4" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed <tspan fill="#26d7c4">▌</tspan></text></g>
 <g class="l5" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n<tspan fill="#26d7c4">▌</tspan></text></g>
 <g class="l6" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 3<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l7" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l8" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l9" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p <tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l10" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p li<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l11" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p link<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l12" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linkin<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l13" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l14" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/co<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l15" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/cont<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l16" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/contra<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l17" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/contract<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l18" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/contract.m<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l19" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 33,41p linking/contract.md</text></g>
+<g class="l7" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l8" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l9" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l10" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p li<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l11" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p link<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l12" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p linkin<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l13" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p linking/<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l14" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p linking/co<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l15" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p linking/cont<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l16" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p linking/contra<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l17" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p linking/contract<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l18" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p linking/contract.m<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l19" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n 34,42p linking/contract.md</text></g>
 <g class="l20" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">### LINK-02: Every message is applied exactly once, even across a restart</tspan></text></g>
 <g class="l21" opacity="0"><text x="16" y="177"><tspan fill="#7a8a88">- proof:</tspan><tspan fill="#d7e2e0"> determinism</tspan></text></g>
 <g class="l22" opacity="0"><text x="16" y="196"><tspan fill="#7a8a88">- scenario:</tspan><tspan fill="#d7e2e0"> sync</tspan></text></g>
@@ -182,7 +182,7 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l60" opacity="0"><text x="16" y="177"></text></g>
 <g class="l61" opacity="0"><text x="16" y="196"><tspan>  </tspan><tspan opacity="0.6">toy-linking@0</tspan></text></g>
 <g class="l62" opacity="0"><text x="16" y="215"><tspan>  </tspan><tspan fill="#ff6b6b">✘</tspan><tspan> </tspan><tspan font-weight="bold">LINK-02</tspan><tspan>  Every message is applied exactly once, even across a restart</tspan></text></g>
-<g class="l63" opacity="0"><text x="16" y="234"><tspan>             </tspan><tspan opacity="0.6">1 failing: . seed lag-seed-1: line 40 `once msg.applied {id: $id}`: 2 matching, expected ==</tspan></text></g>
+<g class="l63" opacity="0"><text x="16" y="234"><tspan>             </tspan><tspan opacity="0.6">1 failing: . seed lag-seed-1: line 41 `once msg.applied {id: $id}`: 2 matching, expected ==</tspan></text></g>
 <g class="l64" opacity="0"><text x="16" y="253"><tspan>             </tspan><tspan opacity="0.6">1, msg.applied on mac (event 8)</tspan></text></g>
 <g class="l65" opacity="0"><text x="16" y="272"></text></g>
 <g class="l66" opacity="0"><text x="16" y="291"><tspan fill="#ff6b6b">1 ✘ not met</tspan></text></g>

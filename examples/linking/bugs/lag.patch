@@ -1,0 +1,33 @@
+diff --git a/link.js b/link.js
+index 3aad37d..8eccc74 100644
+--- a/link.js
++++ b/link.js
+@@ -11,6 +11,7 @@ module.exports = function link(trace) {
+   const sent = []
+   let durable = new Set() // what the mac has saved
+   let applied = new Set() // what the mac has applied in memory
++  let sinceSave = 0
+ 
+   function open() {
+     conn++
+@@ -21,7 +22,11 @@ module.exports = function link(trace) {
+     if (applied.has(msg.id)) return
+     applied.add(msg.id)
+     mac.emit('msg.applied', { id: msg.id }, { cause: msg.ref })
+-    durable.add(msg.id)
++    // Saved in batches of three: a restart in between forgets what was applied since
++    if (++sinceSave >= 3) {
++      durable = new Set(applied)
++      sinceSave = 0
++    }
+   }
+ 
+   open()
+@@ -60,6 +65,7 @@ module.exports = function link(trace) {
+     // The mac restarted: it keeps only what it saved
+     restarted() {
+       applied = new Set(durable)
++      sinceSave = 0
+       // The mac asks for everything it hasn't saved, and the phone sends it again
+       const ref = mac.emit('sync.requested', { have: durable.size })
+       for (const id of sent) {

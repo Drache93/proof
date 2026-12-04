@@ -24,3 +24,15 @@ Found while running real features through proof. Each entry says where it belong
 ## Environment
 
 - Worktrees whose `node_modules` links to the main checkout's run the main checkout's packages, so repo checks (type checks, version matches) fail on noise. The lane should give each snapshot its own `node_modules`, linking every entry but the one being replaced.
+
+## Bugs from a rabbit-warren export (`wrn <archive>`)
+
+A `## Bugs` entry could come from a whole working state exported by rabbit-warren (`wrn export`: git changes, patched `node_modules` files, linked packages), for bugs that live partly outside the repo. proof doesn't support it yet, and lint reports a `wrn` source as an error, because `wrn import --into <dir>` can't yet put an archive into a scratch checkout without touching anything else:
+
+- Extras (tracked files outside the repo) are restored to their absolute original paths.
+- Every other repo in the session falls back to its original checkout, so a multi-repo session writes into the user's real repos.
+- `node_modules` diffs are applied to `<target>/node_modules`, which in a variant's worktree is a symlink to the original checkout's packages.
+- The restore may recreate or switch a branch, and branches are shared by every worktree of a repo.
+- `import` adds the session to wrn's own store (`WRN_HOME`).
+
+What wrn would need, for proof to drive it: `wrn apply <archive> --into <dir> --repo <root-commit>` as a pure materialize step: apply only that repo's git changes onto the detached checkout in `<dir>`, write `node_modules` diffs into a modules folder proof names (a copy it owns, not the symlink), skip extras, never create or move a branch, and leave the session store alone (or take a scratch `WRN_HOME`). Advertised in `wrn capabilities --json` (e.g. `apply-into`), so proof can check for it before using it.

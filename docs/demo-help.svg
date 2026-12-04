@@ -1,100 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="909" height="669" viewBox="0 0 909 669" role="img" aria-label="A terminal session, commands: proof --help; proof run --help">
+<svg xmlns="http://www.w3.org/2000/svg" width="909" height="764" viewBox="0 0 909 764" role="img" aria-label="A terminal session, commands: proof --help; proof run --help">
 <style>
 text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;font-size:14px;fill:#d7e2e0;white-space:pre;font-variant-ligatures:none}
 .cap{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:600;fill:#26d7c4;white-space:normal}
 .ctr{font-size:12px;fill:#7a8a88}
 .call{fill:#4de0d0;font-weight:bold}
-@keyframes k0{0%{opacity:1}50.491%{opacity:0}}.l0{animation:k0 24.44s step-end infinite}
-@keyframes k1{0%{opacity:1}50.491%{opacity:0}}.l1{animation:k1 24.44s step-end infinite}
-@keyframes k2{0%{opacity:1}50.491%{opacity:0}}.l2{animation:k2 24.44s step-end infinite}
-@keyframes k3{0%{opacity:0}2.455%{opacity:1}2.782%{opacity:0}}.l3{animation:k3 24.44s step-end infinite}
-@keyframes k4{0%{opacity:0}2.782%{opacity:1}3.110%{opacity:0}}.l4{animation:k4 24.44s step-end infinite}
-@keyframes k5{0%{opacity:0}3.110%{opacity:1}3.437%{opacity:0}}.l5{animation:k5 24.44s step-end infinite}
-@keyframes k6{0%{opacity:0}3.437%{opacity:1}3.764%{opacity:0}}.l6{animation:k6 24.44s step-end infinite}
-@keyframes k7{0%{opacity:0}3.764%{opacity:1}4.092%{opacity:0}}.l7{animation:k7 24.44s step-end infinite}
-@keyframes k8{0%{opacity:0}4.092%{opacity:1}4.419%{opacity:0}}.l8{animation:k8 24.44s step-end infinite}
-@keyframes k9{0%{opacity:0}4.419%{opacity:1}4.746%{opacity:0}}.l9{animation:k9 24.44s step-end infinite}
-@keyframes k10{0%{opacity:0}4.746%{opacity:1}5.074%{opacity:0}}.l10{animation:k10 24.44s step-end infinite}
-@keyframes k11{0%{opacity:0}5.074%{opacity:1}5.401%{opacity:0}}.l11{animation:k11 24.44s step-end infinite}
-@keyframes k12{0%{opacity:0}5.401%{opacity:1}5.728%{opacity:0}}.l12{animation:k12 24.44s step-end infinite}
-@keyframes k13{0%{opacity:0}5.728%{opacity:1}6.056%{opacity:0}}.l13{animation:k13 24.44s step-end infinite}
-@keyframes k14{0%{opacity:0}6.056%{opacity:1}50.491%{opacity:0}}.l14{animation:k14 24.44s step-end infinite}
-@keyframes k15{0%{opacity:0}10.475%{opacity:1}50.491%{opacity:0}}.l15{animation:k15 24.44s step-end infinite}
-@keyframes k16{0%{opacity:0}11.047%{opacity:1}50.491%{opacity:0}}.l16{animation:k16 24.44s step-end infinite}
-@keyframes k17{0%{opacity:0}11.620%{opacity:1}50.491%{opacity:0}}.l17{animation:k17 24.44s step-end infinite}
-@keyframes k18{0%{opacity:0}12.193%{opacity:1}50.491%{opacity:0}}.l18{animation:k18 24.44s step-end infinite}
-@keyframes k19{0%{opacity:0}12.766%{opacity:1}50.491%{opacity:0}}.l19{animation:k19 24.44s step-end infinite}
-@keyframes k20{0%{opacity:0}13.339%{opacity:1}50.491%{opacity:0}}.l20{animation:k20 24.44s step-end infinite}
-@keyframes k21{0%{opacity:0}13.912%{opacity:1}50.491%{opacity:0}}.l21{animation:k21 24.44s step-end infinite}
-@keyframes k22{0%{opacity:0}14.484%{opacity:1}50.491%{opacity:0}}.l22{animation:k22 24.44s step-end infinite}
-@keyframes k23{0%{opacity:0}15.057%{opacity:1}50.491%{opacity:0}}.l23{animation:k23 24.44s step-end infinite}
-@keyframes k24{0%{opacity:0}15.630%{opacity:1}50.491%{opacity:0}}.l24{animation:k24 24.44s step-end infinite}
-@keyframes k25{0%{opacity:0}16.203%{opacity:1}50.491%{opacity:0}}.l25{animation:k25 24.44s step-end infinite}
-@keyframes k26{0%{opacity:0}16.776%{opacity:1}50.491%{opacity:0}}.l26{animation:k26 24.44s step-end infinite}
-@keyframes k27{0%{opacity:0}17.349%{opacity:1}50.491%{opacity:0}}.l27{animation:k27 24.44s step-end infinite}
-@keyframes k28{0%{opacity:0}17.921%{opacity:1}50.491%{opacity:0}}.l28{animation:k28 24.44s step-end infinite}
-@keyframes k29{0%{opacity:0}18.494%{opacity:1}50.491%{opacity:0}}.l29{animation:k29 24.44s step-end infinite}
-@keyframes k30{0%{opacity:0}19.067%{opacity:1}50.491%{opacity:0}}.l30{animation:k30 24.44s step-end infinite}
-@keyframes k31{0%{opacity:0}19.640%{opacity:1}50.491%{opacity:0}}.l31{animation:k31 24.44s step-end infinite}
-@keyframes k32{0%{opacity:0}20.213%{opacity:1}50.491%{opacity:0}}.l32{animation:k32 24.44s step-end infinite}
-@keyframes k33{0%{opacity:0}20.786%{opacity:1}50.491%{opacity:0}}.l33{animation:k33 24.44s step-end infinite}
-@keyframes k34{0%{opacity:0}21.358%{opacity:1}50.491%{opacity:0}}.l34{animation:k34 24.44s step-end infinite}
-@keyframes k35{0%{opacity:0}21.931%{opacity:1}50.491%{opacity:0}}.l35{animation:k35 24.44s step-end infinite}
-@keyframes k36{0%{opacity:0}22.504%{opacity:1}50.491%{opacity:0}}.l36{animation:k36 24.44s step-end infinite}
-@keyframes k37{0%{opacity:0}23.077%{opacity:1}50.491%{opacity:0}}.l37{animation:k37 24.44s step-end infinite}
-@keyframes k38{0%{opacity:0}23.650%{opacity:1}50.491%{opacity:0}}.l38{animation:k38 24.44s step-end infinite}
-@keyframes k39{0%{opacity:0}24.223%{opacity:1}50.491%{opacity:0}}.l39{animation:k39 24.44s step-end infinite}
-@keyframes k40{0%{opacity:0}24.795%{opacity:1}50.491%{opacity:0}}.l40{animation:k40 24.44s step-end infinite}
-@keyframes k41{0%{opacity:0}25.368%{opacity:1}50.491%{opacity:0}}.l41{animation:k41 24.44s step-end infinite}
-@keyframes k42{0%{opacity:0}50.491%{opacity:1}100.000%{opacity:0}}.l42{animation:k42 24.44s step-end infinite}
-@keyframes k43{0%{opacity:0}50.491%{opacity:1}100.000%{opacity:0}}.l43{animation:k43 24.44s step-end infinite}
-@keyframes k44{0%{opacity:0}50.491%{opacity:1}100.000%{opacity:0}}.l44{animation:k44 24.44s step-end infinite}
-@keyframes k45{0%{opacity:0}52.946%{opacity:1}53.273%{opacity:0}}.l45{animation:k45 24.44s step-end infinite}
-@keyframes k46{0%{opacity:0}53.273%{opacity:1}53.601%{opacity:0}}.l46{animation:k46 24.44s step-end infinite}
-@keyframes k47{0%{opacity:0}53.601%{opacity:1}53.928%{opacity:0}}.l47{animation:k47 24.44s step-end infinite}
-@keyframes k48{0%{opacity:0}53.928%{opacity:1}54.255%{opacity:0}}.l48{animation:k48 24.44s step-end infinite}
-@keyframes k49{0%{opacity:0}54.255%{opacity:1}54.583%{opacity:0}}.l49{animation:k49 24.44s step-end infinite}
-@keyframes k50{0%{opacity:0}54.583%{opacity:1}54.910%{opacity:0}}.l50{animation:k50 24.44s step-end infinite}
-@keyframes k51{0%{opacity:0}54.910%{opacity:1}55.237%{opacity:0}}.l51{animation:k51 24.44s step-end infinite}
-@keyframes k52{0%{opacity:0}55.237%{opacity:1}55.565%{opacity:0}}.l52{animation:k52 24.44s step-end infinite}
-@keyframes k53{0%{opacity:0}55.565%{opacity:1}55.892%{opacity:0}}.l53{animation:k53 24.44s step-end infinite}
-@keyframes k54{0%{opacity:0}55.892%{opacity:1}56.219%{opacity:0}}.l54{animation:k54 24.44s step-end infinite}
-@keyframes k55{0%{opacity:0}56.219%{opacity:1}56.547%{opacity:0}}.l55{animation:k55 24.44s step-end infinite}
-@keyframes k56{0%{opacity:0}56.547%{opacity:1}56.874%{opacity:0}}.l56{animation:k56 24.44s step-end infinite}
-@keyframes k57{0%{opacity:0}56.874%{opacity:1}57.201%{opacity:0}}.l57{animation:k57 24.44s step-end infinite}
-@keyframes k58{0%{opacity:0}57.201%{opacity:1}57.529%{opacity:0}}.l58{animation:k58 24.44s step-end infinite}
-@keyframes k59{0%{opacity:0}57.529%{opacity:1}57.856%{opacity:0}}.l59{animation:k59 24.44s step-end infinite}
-@keyframes k60{0%{opacity:0}57.856%{opacity:1}100.000%{opacity:0}}.l60{animation:k60 24.44s step-end infinite}
-@keyframes k61{0%{opacity:0}62.275%{opacity:1}100.000%{opacity:0}}.l61{animation:k61 24.44s step-end infinite}
-@keyframes k62{0%{opacity:0}62.848%{opacity:1}100.000%{opacity:0}}.l62{animation:k62 24.44s step-end infinite}
-@keyframes k63{0%{opacity:0}63.421%{opacity:1}100.000%{opacity:0}}.l63{animation:k63 24.44s step-end infinite}
-@keyframes k64{0%{opacity:0}63.993%{opacity:1}100.000%{opacity:0}}.l64{animation:k64 24.44s step-end infinite}
-@keyframes k65{0%{opacity:0}64.566%{opacity:1}100.000%{opacity:0}}.l65{animation:k65 24.44s step-end infinite}
-@keyframes k66{0%{opacity:0}65.139%{opacity:1}100.000%{opacity:0}}.l66{animation:k66 24.44s step-end infinite}
-@keyframes k67{0%{opacity:0}65.712%{opacity:1}100.000%{opacity:0}}.l67{animation:k67 24.44s step-end infinite}
-@keyframes k68{0%{opacity:0}66.285%{opacity:1}100.000%{opacity:0}}.l68{animation:k68 24.44s step-end infinite}
-@keyframes k69{0%{opacity:0}66.858%{opacity:1}100.000%{opacity:0}}.l69{animation:k69 24.44s step-end infinite}
-@keyframes k70{0%{opacity:0}67.430%{opacity:1}100.000%{opacity:0}}.l70{animation:k70 24.44s step-end infinite}
-@keyframes k71{0%{opacity:0}68.003%{opacity:1}100.000%{opacity:0}}.l71{animation:k71 24.44s step-end infinite}
-@keyframes k72{0%{opacity:0}68.576%{opacity:1}100.000%{opacity:0}}.l72{animation:k72 24.44s step-end infinite}
-@keyframes k73{0%{opacity:0}69.149%{opacity:1}100.000%{opacity:0}}.l73{animation:k73 24.44s step-end infinite}
-@keyframes k74{0%{opacity:0}69.722%{opacity:1}100.000%{opacity:0}}.l74{animation:k74 24.44s step-end infinite}
-@keyframes k75{0%{opacity:0}70.295%{opacity:1}100.000%{opacity:0}}.l75{animation:k75 24.44s step-end infinite}
-@keyframes k76{0%{opacity:0}70.867%{opacity:1}100.000%{opacity:0}}.l76{animation:k76 24.44s step-end infinite}
-@keyframes k77{0%{opacity:0}71.440%{opacity:1}100.000%{opacity:0}}.l77{animation:k77 24.44s step-end infinite}
-@keyframes k78{0%{opacity:0}72.013%{opacity:1}100.000%{opacity:0}}.l78{animation:k78 24.44s step-end infinite}
-@keyframes k79{0%{opacity:0}72.586%{opacity:1}100.000%{opacity:0}}.l79{animation:k79 24.44s step-end infinite}
-@keyframes k80{0%{opacity:0}73.159%{opacity:1}100.000%{opacity:0}}.l80{animation:k80 24.44s step-end infinite}
-@keyframes k81{0%{opacity:0}73.732%{opacity:1}100.000%{opacity:0}}.l81{animation:k81 24.44s step-end infinite}
-@keyframes k82{0%{opacity:0}74.304%{opacity:1}100.000%{opacity:0}}.l82{animation:k82 24.44s step-end infinite}
-@keyframes k83{0%{opacity:0}74.877%{opacity:1}100.000%{opacity:0}}.l83{animation:k83 24.44s step-end infinite}
+@keyframes k0{0%{opacity:1}50.739%{opacity:0}}.l0{animation:k0 25.70s step-end infinite}
+@keyframes k1{0%{opacity:1}50.739%{opacity:0}}.l1{animation:k1 25.70s step-end infinite}
+@keyframes k2{0%{opacity:1}50.739%{opacity:0}}.l2{animation:k2 25.70s step-end infinite}
+@keyframes k3{0%{opacity:0}2.335%{opacity:1}2.646%{opacity:0}}.l3{animation:k3 25.70s step-end infinite}
+@keyframes k4{0%{opacity:0}2.646%{opacity:1}2.957%{opacity:0}}.l4{animation:k4 25.70s step-end infinite}
+@keyframes k5{0%{opacity:0}2.957%{opacity:1}3.268%{opacity:0}}.l5{animation:k5 25.70s step-end infinite}
+@keyframes k6{0%{opacity:0}3.268%{opacity:1}3.580%{opacity:0}}.l6{animation:k6 25.70s step-end infinite}
+@keyframes k7{0%{opacity:0}3.580%{opacity:1}3.891%{opacity:0}}.l7{animation:k7 25.70s step-end infinite}
+@keyframes k8{0%{opacity:0}3.891%{opacity:1}4.202%{opacity:0}}.l8{animation:k8 25.70s step-end infinite}
+@keyframes k9{0%{opacity:0}4.202%{opacity:1}4.514%{opacity:0}}.l9{animation:k9 25.70s step-end infinite}
+@keyframes k10{0%{opacity:0}4.514%{opacity:1}4.825%{opacity:0}}.l10{animation:k10 25.70s step-end infinite}
+@keyframes k11{0%{opacity:0}4.825%{opacity:1}5.136%{opacity:0}}.l11{animation:k11 25.70s step-end infinite}
+@keyframes k12{0%{opacity:0}5.136%{opacity:1}5.447%{opacity:0}}.l12{animation:k12 25.70s step-end infinite}
+@keyframes k13{0%{opacity:0}5.447%{opacity:1}5.759%{opacity:0}}.l13{animation:k13 25.70s step-end infinite}
+@keyframes k14{0%{opacity:0}5.759%{opacity:1}50.739%{opacity:0}}.l14{animation:k14 25.70s step-end infinite}
+@keyframes k15{0%{opacity:0}9.961%{opacity:1}50.739%{opacity:0}}.l15{animation:k15 25.70s step-end infinite}
+@keyframes k16{0%{opacity:0}10.506%{opacity:1}50.739%{opacity:0}}.l16{animation:k16 25.70s step-end infinite}
+@keyframes k17{0%{opacity:0}11.051%{opacity:1}50.739%{opacity:0}}.l17{animation:k17 25.70s step-end infinite}
+@keyframes k18{0%{opacity:0}11.595%{opacity:1}50.739%{opacity:0}}.l18{animation:k18 25.70s step-end infinite}
+@keyframes k19{0%{opacity:0}12.140%{opacity:1}50.739%{opacity:0}}.l19{animation:k19 25.70s step-end infinite}
+@keyframes k20{0%{opacity:0}12.685%{opacity:1}50.739%{opacity:0}}.l20{animation:k20 25.70s step-end infinite}
+@keyframes k21{0%{opacity:0}13.230%{opacity:1}50.739%{opacity:0}}.l21{animation:k21 25.70s step-end infinite}
+@keyframes k22{0%{opacity:0}13.774%{opacity:1}50.739%{opacity:0}}.l22{animation:k22 25.70s step-end infinite}
+@keyframes k23{0%{opacity:0}14.319%{opacity:1}50.739%{opacity:0}}.l23{animation:k23 25.70s step-end infinite}
+@keyframes k24{0%{opacity:0}14.864%{opacity:1}50.739%{opacity:0}}.l24{animation:k24 25.70s step-end infinite}
+@keyframes k25{0%{opacity:0}15.409%{opacity:1}50.739%{opacity:0}}.l25{animation:k25 25.70s step-end infinite}
+@keyframes k26{0%{opacity:0}15.953%{opacity:1}50.739%{opacity:0}}.l26{animation:k26 25.70s step-end infinite}
+@keyframes k27{0%{opacity:0}16.498%{opacity:1}50.739%{opacity:0}}.l27{animation:k27 25.70s step-end infinite}
+@keyframes k28{0%{opacity:0}17.043%{opacity:1}50.739%{opacity:0}}.l28{animation:k28 25.70s step-end infinite}
+@keyframes k29{0%{opacity:0}17.588%{opacity:1}50.739%{opacity:0}}.l29{animation:k29 25.70s step-end infinite}
+@keyframes k30{0%{opacity:0}18.132%{opacity:1}50.739%{opacity:0}}.l30{animation:k30 25.70s step-end infinite}
+@keyframes k31{0%{opacity:0}18.677%{opacity:1}50.739%{opacity:0}}.l31{animation:k31 25.70s step-end infinite}
+@keyframes k32{0%{opacity:0}19.222%{opacity:1}50.739%{opacity:0}}.l32{animation:k32 25.70s step-end infinite}
+@keyframes k33{0%{opacity:0}19.767%{opacity:1}50.739%{opacity:0}}.l33{animation:k33 25.70s step-end infinite}
+@keyframes k34{0%{opacity:0}20.311%{opacity:1}50.739%{opacity:0}}.l34{animation:k34 25.70s step-end infinite}
+@keyframes k35{0%{opacity:0}20.856%{opacity:1}50.739%{opacity:0}}.l35{animation:k35 25.70s step-end infinite}
+@keyframes k36{0%{opacity:0}21.401%{opacity:1}50.739%{opacity:0}}.l36{animation:k36 25.70s step-end infinite}
+@keyframes k37{0%{opacity:0}21.946%{opacity:1}50.739%{opacity:0}}.l37{animation:k37 25.70s step-end infinite}
+@keyframes k38{0%{opacity:0}22.490%{opacity:1}50.739%{opacity:0}}.l38{animation:k38 25.70s step-end infinite}
+@keyframes k39{0%{opacity:0}23.035%{opacity:1}50.739%{opacity:0}}.l39{animation:k39 25.70s step-end infinite}
+@keyframes k40{0%{opacity:0}23.580%{opacity:1}50.739%{opacity:0}}.l40{animation:k40 25.70s step-end infinite}
+@keyframes k41{0%{opacity:0}24.125%{opacity:1}50.739%{opacity:0}}.l41{animation:k41 25.70s step-end infinite}
+@keyframes k42{0%{opacity:0}24.669%{opacity:1}50.739%{opacity:0}}.l42{animation:k42 25.70s step-end infinite}
+@keyframes k43{0%{opacity:0}25.214%{opacity:1}50.739%{opacity:0}}.l43{animation:k43 25.70s step-end infinite}
+@keyframes k44{0%{opacity:0}25.759%{opacity:1}50.739%{opacity:0}}.l44{animation:k44 25.70s step-end infinite}
+@keyframes k45{0%{opacity:0}26.304%{opacity:1}50.739%{opacity:0}}.l45{animation:k45 25.70s step-end infinite}
+@keyframes k46{0%{opacity:0}26.848%{opacity:1}50.739%{opacity:0}}.l46{animation:k46 25.70s step-end infinite}
+@keyframes k47{0%{opacity:0}50.739%{opacity:1}100.000%{opacity:0}}.l47{animation:k47 25.70s step-end infinite}
+@keyframes k48{0%{opacity:0}50.739%{opacity:1}100.000%{opacity:0}}.l48{animation:k48 25.70s step-end infinite}
+@keyframes k49{0%{opacity:0}50.739%{opacity:1}100.000%{opacity:0}}.l49{animation:k49 25.70s step-end infinite}
+@keyframes k50{0%{opacity:0}53.074%{opacity:1}53.385%{opacity:0}}.l50{animation:k50 25.70s step-end infinite}
+@keyframes k51{0%{opacity:0}53.385%{opacity:1}53.696%{opacity:0}}.l51{animation:k51 25.70s step-end infinite}
+@keyframes k52{0%{opacity:0}53.696%{opacity:1}54.008%{opacity:0}}.l52{animation:k52 25.70s step-end infinite}
+@keyframes k53{0%{opacity:0}54.008%{opacity:1}54.319%{opacity:0}}.l53{animation:k53 25.70s step-end infinite}
+@keyframes k54{0%{opacity:0}54.319%{opacity:1}54.630%{opacity:0}}.l54{animation:k54 25.70s step-end infinite}
+@keyframes k55{0%{opacity:0}54.630%{opacity:1}54.942%{opacity:0}}.l55{animation:k55 25.70s step-end infinite}
+@keyframes k56{0%{opacity:0}54.942%{opacity:1}55.253%{opacity:0}}.l56{animation:k56 25.70s step-end infinite}
+@keyframes k57{0%{opacity:0}55.253%{opacity:1}55.564%{opacity:0}}.l57{animation:k57 25.70s step-end infinite}
+@keyframes k58{0%{opacity:0}55.564%{opacity:1}55.875%{opacity:0}}.l58{animation:k58 25.70s step-end infinite}
+@keyframes k59{0%{opacity:0}55.875%{opacity:1}56.187%{opacity:0}}.l59{animation:k59 25.70s step-end infinite}
+@keyframes k60{0%{opacity:0}56.187%{opacity:1}56.498%{opacity:0}}.l60{animation:k60 25.70s step-end infinite}
+@keyframes k61{0%{opacity:0}56.498%{opacity:1}56.809%{opacity:0}}.l61{animation:k61 25.70s step-end infinite}
+@keyframes k62{0%{opacity:0}56.809%{opacity:1}57.121%{opacity:0}}.l62{animation:k62 25.70s step-end infinite}
+@keyframes k63{0%{opacity:0}57.121%{opacity:1}57.432%{opacity:0}}.l63{animation:k63 25.70s step-end infinite}
+@keyframes k64{0%{opacity:0}57.432%{opacity:1}57.743%{opacity:0}}.l64{animation:k64 25.70s step-end infinite}
+@keyframes k65{0%{opacity:0}57.743%{opacity:1}100.000%{opacity:0}}.l65{animation:k65 25.70s step-end infinite}
+@keyframes k66{0%{opacity:0}61.946%{opacity:1}100.000%{opacity:0}}.l66{animation:k66 25.70s step-end infinite}
+@keyframes k67{0%{opacity:0}62.490%{opacity:1}100.000%{opacity:0}}.l67{animation:k67 25.70s step-end infinite}
+@keyframes k68{0%{opacity:0}63.035%{opacity:1}100.000%{opacity:0}}.l68{animation:k68 25.70s step-end infinite}
+@keyframes k69{0%{opacity:0}63.580%{opacity:1}100.000%{opacity:0}}.l69{animation:k69 25.70s step-end infinite}
+@keyframes k70{0%{opacity:0}64.125%{opacity:1}100.000%{opacity:0}}.l70{animation:k70 25.70s step-end infinite}
+@keyframes k71{0%{opacity:0}64.669%{opacity:1}100.000%{opacity:0}}.l71{animation:k71 25.70s step-end infinite}
+@keyframes k72{0%{opacity:0}65.214%{opacity:1}100.000%{opacity:0}}.l72{animation:k72 25.70s step-end infinite}
+@keyframes k73{0%{opacity:0}65.759%{opacity:1}100.000%{opacity:0}}.l73{animation:k73 25.70s step-end infinite}
+@keyframes k74{0%{opacity:0}66.304%{opacity:1}100.000%{opacity:0}}.l74{animation:k74 25.70s step-end infinite}
+@keyframes k75{0%{opacity:0}66.848%{opacity:1}100.000%{opacity:0}}.l75{animation:k75 25.70s step-end infinite}
+@keyframes k76{0%{opacity:0}67.393%{opacity:1}100.000%{opacity:0}}.l76{animation:k76 25.70s step-end infinite}
+@keyframes k77{0%{opacity:0}67.938%{opacity:1}100.000%{opacity:0}}.l77{animation:k77 25.70s step-end infinite}
+@keyframes k78{0%{opacity:0}68.482%{opacity:1}100.000%{opacity:0}}.l78{animation:k78 25.70s step-end infinite}
+@keyframes k79{0%{opacity:0}69.027%{opacity:1}100.000%{opacity:0}}.l79{animation:k79 25.70s step-end infinite}
+@keyframes k80{0%{opacity:0}69.572%{opacity:1}100.000%{opacity:0}}.l80{animation:k80 25.70s step-end infinite}
+@keyframes k81{0%{opacity:0}70.117%{opacity:1}100.000%{opacity:0}}.l81{animation:k81 25.70s step-end infinite}
+@keyframes k82{0%{opacity:0}70.661%{opacity:1}100.000%{opacity:0}}.l82{animation:k82 25.70s step-end infinite}
+@keyframes k83{0%{opacity:0}71.206%{opacity:1}100.000%{opacity:0}}.l83{animation:k83 25.70s step-end infinite}
+@keyframes k84{0%{opacity:0}71.751%{opacity:1}100.000%{opacity:0}}.l84{animation:k84 25.70s step-end infinite}
+@keyframes k85{0%{opacity:0}72.296%{opacity:1}100.000%{opacity:0}}.l85{animation:k85 25.70s step-end infinite}
+@keyframes k86{0%{opacity:0}72.840%{opacity:1}100.000%{opacity:0}}.l86{animation:k86 25.70s step-end infinite}
+@keyframes k87{0%{opacity:0}73.385%{opacity:1}100.000%{opacity:0}}.l87{animation:k87 25.70s step-end infinite}
+@keyframes k88{0%{opacity:0}73.930%{opacity:1}100.000%{opacity:0}}.l88{animation:k88 25.70s step-end infinite}
+@keyframes k89{0%{opacity:0}74.475%{opacity:1}100.000%{opacity:0}}.l89{animation:k89 25.70s step-end infinite}
+@keyframes k90{0%{opacity:0}75.019%{opacity:1}100.000%{opacity:0}}.l90{animation:k90 25.70s step-end infinite}
+@keyframes k91{0%{opacity:0}75.564%{opacity:1}100.000%{opacity:0}}.l91{animation:k91 25.70s step-end infinite}
+@keyframes k92{0%{opacity:0}76.109%{opacity:1}100.000%{opacity:0}}.l92{animation:k92 25.70s step-end infinite}
 </style>
-<rect width="909" height="669" rx="10" fill="#0f1716"/>
+<rect width="909" height="764" rx="10" fill="#0f1716"/>
 <rect width="909" height="30" rx="10" fill="#16211f"/><rect y="20" width="909" height="10" fill="#16211f"/>
 <rect y="30" width="909" height="60" fill="#0a100f"/><rect x="16" y="40" width="3" height="40" fill="#26d7c4"/><rect y="89" width="909" height="1" fill="#1f2d2b"/>
 <circle cx="20" cy="15" r="6" fill="#ff5f57"/><circle cx="40" cy="15" r="6" fill="#febc2e"/><circle cx="60" cy="15" r="6" fill="#28c840"/>
 <text x="454.5" y="20" text-anchor="middle" fill="#7a8a88" style="font-size:12px">proof · commands</text>
-<g class="l0" opacity="0"><text class="cap" x="26" y="55">run and check produce the evidence; replay, events, step, diff and hash dig into traces;</text><text class="cap" x="26" y="76">mcp serves the same tools to a coding agent.</text></g>
+<g class="l0" opacity="0"><text class="cap" x="26" y="55">run, prove and check produce the evidence; bug lists the bugs rules must catch; replay, events,</text><text class="cap" x="26" y="76">step, diff and hash dig into traces; mcp serves the same tools to a coding agent.</text></g>
 <g class="l1" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">1 / 2</text></g>
 <g class="l2" opacity="0"><text x="16" y="120"><tspan fill="#7a8a88"># every command</tspan></text></g>
 <g class="l3" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>p<tspan fill="#26d7c4">▌</tspan></text></g>
@@ -119,63 +128,72 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','
 <g class="l22" opacity="0"><text x="16" y="291"><tspan>  and a part is named feature/part.</tspan></text></g>
 <g class="l23" opacity="0"><text x="16" y="310"></text></g>
 <g class="l24" opacity="0"><text x="16" y="329"><tspan>  Flags:</tspan></text></g>
-<g class="l25" opacity="0"><text x="16" y="348"><tspan>    --version|-v   Print the version</tspan></text></g>
-<g class="l26" opacity="0"><text x="16" y="367"><tspan>    --help|-h      Show help</tspan></text></g>
-<g class="l27" opacity="0"><text x="16" y="386"></text></g>
-<g class="l28" opacity="0"><text x="16" y="405"><tspan>  Commands:</tspan></text></g>
-<g class="l29" opacity="0"><text x="16" y="424"><tspan>    cases          List cases and their last results</tspan></text></g>
-<g class="l30" opacity="0"><text x="16" y="443"><tspan>    run            Run scenarios, check every rule, write the manifest</tspan></text></g>
-<g class="l31" opacity="0"><text x="16" y="462"><tspan>    check          Check rules against traces you already have</tspan></text></g>
-<g class="l32" opacity="0"><text x="16" y="481"><tspan>    replay         Re-run one seed</tspan></text></g>
-<g class="l33" opacity="0"><text x="16" y="500"><tspan>    lint           Parse a contract and list its rules</tspan></text></g>
-<g class="l34" opacity="0"><text x="16" y="519"><tspan>    events         Query a trace</tspan></text></g>
-<g class="l35" opacity="0"><text x="16" y="538"><tspan>    step           The events around one step of a trace</tspan></text></g>
-<g class="l36" opacity="0"><text x="16" y="557"><tspan>    diff           The first event where two traces differ</tspan></text></g>
-<g class="l37" opacity="0"><text x="16" y="576"><tspan>    hash           A trace's strict and causal hashes</tspan></text></g>
-<g class="l38" opacity="0"><text x="16" y="595"><tspan>    mcp            MCP server over stdio</tspan></text></g>
-<g class="l39" opacity="0"><text x="16" y="614"><tspan>    help           Help for a command</tspan></text></g>
-<g class="l40" opacity="0"><text x="16" y="633"></text></g>
-<g class="l41" opacity="0"><text x="16" y="652"><tspan opacity="0.6">proof &lt;command&gt; --help for its flags · docs/spec.md for the contract language</tspan></text></g>
-<g class="l42" opacity="0"><text class="cap" x="26" y="55">Each command documents its own flags: proof &lt;command&gt; --help.</text><text class="cap" x="26" y="76">run takes a case, a part (feature/part) or a whole feature.</text></g>
-<g class="l43" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">2 / 2</text></g>
-<g class="l44" opacity="0"><text x="16" y="120"><tspan fill="#7a8a88"># the flags of one</tspan></text></g>
-<g class="l45" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>p<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l46" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>pr<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l47" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>pro<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l48" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proo<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l49" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l50" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof <tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l51" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof r<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l52" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof ru<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l53" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l54" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run <tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l55" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run -<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l56" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l57" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --h<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l58" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --he<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l59" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --hel<tspan fill="#26d7c4">▌</tspan></text></g>
-<g class="l60" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --help</text></g>
-<g class="l61" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">proof</tspan><tspan> 0.1.0</tspan><tspan opacity="0.6"> · executable contracts</tspan></text></g>
-<g class="l62" opacity="0"><text x="16" y="177"></text></g>
-<g class="l63" opacity="0"><text x="16" y="196"><tspan>  proof run [flags] &lt;case&gt;</tspan></text></g>
-<g class="l64" opacity="0"><text x="16" y="215"></text></g>
-<g class="l65" opacity="0"><text x="16" y="234"><tspan>  Run scenarios, check every rule, write the manifest</tspan></text></g>
-<g class="l66" opacity="0"><text x="16" y="253"></text></g>
-<g class="l67" opacity="0"><text x="16" y="272"><tspan>  Runs every scenario the case's rules need, once per seed, checks each rule against</tspan></text></g>
-<g class="l68" opacity="0"><text x="16" y="291"><tspan>  the traces and writes .proof/manifest.md and manifest.json. The first full run is saved</tspan></text></g>
-<g class="l69" opacity="0"><text x="16" y="310"><tspan>  as the baseline; later runs call out rules met then and not now.</tspan></text></g>
-<g class="l70" opacity="0"><text x="16" y="329"><tspan>  Exits 1 when a rule is not met or a rule regressed.</tspan></text></g>
-<g class="l71" opacity="0"><text x="16" y="348"></text></g>
-<g class="l72" opacity="0"><text x="16" y="367"><tspan>  Arguments:</tspan></text></g>
-<g class="l73" opacity="0"><text x="16" y="386"><tspan>    &lt;case&gt;          Case name or folder, a part (feature/part), or a feature</tspan></text></g>
-<g class="l74" opacity="0"><text x="16" y="405"></text></g>
-<g class="l75" opacity="0"><text x="16" y="424"><tspan>  Flags:</tspan></text></g>
-<g class="l76" opacity="0"><text x="16" y="443"><tspan>    --rule &lt;ids&gt;    Only these rules: ID,ID (or part/ID in a feature); repeatable; --rules works too</tspan></text></g>
-<g class="l77" opacity="0"><text x="16" y="462"><tspan>    --seeds &lt;n&gt;     Seeds per scenario, overriding each rule</tspan></text></g>
-<g class="l78" opacity="0"><text x="16" y="481"><tspan>    --mode &lt;mode&gt;   How "before" is decided (choices: strict, causal)</tspan></text></g>
-<g class="l79" opacity="0"><text x="16" y="500"><tspan>    --rebaseline    Save this run as the new baseline</tspan></text></g>
-<g class="l80" opacity="0"><text x="16" y="519"><tspan>    --json          Print JSON instead (never coloured)</tspan></text></g>
-<g class="l81" opacity="0"><text x="16" y="538"><tspan>    --help|-h       Show help</tspan></text></g>
-<g class="l82" opacity="0"><text x="16" y="557"></text></g>
-<g class="l83" opacity="0"><text x="16" y="576"><tspan opacity="0.6">proof &lt;command&gt; --help for its flags · docs/spec.md for the contract language</tspan></text></g>
+<g class="l25" opacity="0"><text x="16" y="348"><tspan>    --version|-v    Print the version</tspan></text></g>
+<g class="l26" opacity="0"><text x="16" y="367"><tspan>    -C &lt;dir&gt;        Run as if proof was started in &lt;dir&gt;, like git -C (any command)</tspan></text></g>
+<g class="l27" opacity="0"><text x="16" y="386"><tspan>    --with &lt;repo&gt;   Another repo (or its proof/ folder) holding parts of the same features; repeatable</tspan></text></g>
+<g class="l28" opacity="0"><text x="16" y="405"><tspan>    </tspan><tspan>(any command)</tspan></text></g>
+<g class="l29" opacity="0"><text x="16" y="424"><tspan>    --help|-h       Show help</tspan></text></g>
+<g class="l30" opacity="0"><text x="16" y="443"></text></g>
+<g class="l31" opacity="0"><text x="16" y="462"><tspan>  Commands:</tspan></text></g>
+<g class="l32" opacity="0"><text x="16" y="481"><tspan>    cases           List cases and their last results</tspan></text></g>
+<g class="l33" opacity="0"><text x="16" y="500"><tspan>    run             Run scenarios, check every rule, write the manifest</tspan></text></g>
+<g class="l34" opacity="0"><text x="16" y="519"><tspan>    prove           Prove the rules have teeth: after, before and every known bug</tspan></text></g>
+<g class="l35" opacity="0"><text x="16" y="538"><tspan>    bug             Add a known bug to a contract: the rules that must catch it</tspan></text></g>
+<g class="l36" opacity="0"><text x="16" y="557"><tspan>    check           Check rules against traces you already have</tspan></text></g>
+<g class="l37" opacity="0"><text x="16" y="576"><tspan>    replay          Re-run one seed</tspan></text></g>
+<g class="l38" opacity="0"><text x="16" y="595"><tspan>    lint            Parse a contract and list its rules</tspan></text></g>
+<g class="l39" opacity="0"><text x="16" y="614"><tspan>    events          Query a trace</tspan></text></g>
+<g class="l40" opacity="0"><text x="16" y="633"><tspan>    step            The events around one step of a trace</tspan></text></g>
+<g class="l41" opacity="0"><text x="16" y="652"><tspan>    diff            The first event where two traces differ</tspan></text></g>
+<g class="l42" opacity="0"><text x="16" y="671"><tspan>    hash            A trace's strict and causal hashes</tspan></text></g>
+<g class="l43" opacity="0"><text x="16" y="690"><tspan>    mcp             MCP server over stdio</tspan></text></g>
+<g class="l44" opacity="0"><text x="16" y="709"><tspan>    help            Help for a command</tspan></text></g>
+<g class="l45" opacity="0"><text x="16" y="728"></text></g>
+<g class="l46" opacity="0"><text x="16" y="747"><tspan opacity="0.6">proof &lt;command&gt; --help for its flags · docs/spec.md for the contract language</tspan></text></g>
+<g class="l47" opacity="0"><text class="cap" x="26" y="55">Each command documents its own flags: proof &lt;command&gt; --help.</text><text class="cap" x="26" y="76">run takes a case, a part (feature/part) or a whole feature.</text></g>
+<g class="l48" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">2 / 2</text></g>
+<g class="l49" opacity="0"><text x="16" y="120"><tspan fill="#7a8a88"># the flags of one</tspan></text></g>
+<g class="l50" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>p<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l51" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>pr<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l52" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>pro<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l53" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proo<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l54" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l55" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l56" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof r<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l57" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof ru<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l58" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l59" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l60" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run -<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l61" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l62" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --h<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l63" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --he<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l64" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --hel<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l65" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof run --help</text></g>
+<g class="l66" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">proof</tspan><tspan> 0.1.0</tspan><tspan opacity="0.6"> · executable contracts</tspan></text></g>
+<g class="l67" opacity="0"><text x="16" y="177"></text></g>
+<g class="l68" opacity="0"><text x="16" y="196"><tspan>  proof run [flags] &lt;case&gt;</tspan></text></g>
+<g class="l69" opacity="0"><text x="16" y="215"></text></g>
+<g class="l70" opacity="0"><text x="16" y="234"><tspan>  Run scenarios, check every rule, write the manifest</tspan></text></g>
+<g class="l71" opacity="0"><text x="16" y="253"></text></g>
+<g class="l72" opacity="0"><text x="16" y="272"><tspan>  Runs every scenario the case's rules need, once per seed, checks each rule against</tspan></text></g>
+<g class="l73" opacity="0"><text x="16" y="291"><tspan>  the traces and writes .proof/manifest.md and manifest.json. The first full run is saved</tspan></text></g>
+<g class="l74" opacity="0"><text x="16" y="310"><tspan>  as the baseline; later runs call out rules met then and not now.</tspan></text></g>
+<g class="l75" opacity="0"><text x="16" y="329"><tspan>  Exits 1 when a rule is not met or a rule regressed.</tspan></text></g>
+<g class="l76" opacity="0"><text x="16" y="348"></text></g>
+<g class="l77" opacity="0"><text x="16" y="367"><tspan>  Arguments:</tspan></text></g>
+<g class="l78" opacity="0"><text x="16" y="386"><tspan>    &lt;case&gt;          Case name or folder, a part (feature/part), or a feature</tspan></text></g>
+<g class="l79" opacity="0"><text x="16" y="405"></text></g>
+<g class="l80" opacity="0"><text x="16" y="424"><tspan>  Flags:</tspan></text></g>
+<g class="l81" opacity="0"><text x="16" y="443"><tspan>    --rule &lt;ids&gt;    Only these rules: ID,ID (or part/ID in a feature); repeatable; --rules works too</tspan></text></g>
+<g class="l82" opacity="0"><text x="16" y="462"><tspan>    --seeds &lt;n&gt;     Seeds per scenario, overriding each rule</tspan></text></g>
+<g class="l83" opacity="0"><text x="16" y="481"><tspan>    --mode &lt;mode&gt;   How "before" is decided (choices: strict, causal)</tspan></text></g>
+<g class="l84" opacity="0"><text x="16" y="500"><tspan>    --rebaseline    Save this run as the new baseline</tspan></text></g>
+<g class="l85" opacity="0"><text x="16" y="519"><tspan>    --at &lt;ref&gt;      Run the code as of &lt;ref&gt; (a commit, branch or tag) with the current contract and</tspan></text></g>
+<g class="l86" opacity="0"><text x="16" y="538"><tspan>    </tspan><tspan>scenarios</tspan></text></g>
+<g class="l87" opacity="0"><text x="16" y="557"><tspan>    --bug &lt;name&gt;    Put a bug from the ## Bugs table back into the code and run with it; repeatable</tspan></text></g>
+<g class="l88" opacity="0"><text x="16" y="576"><tspan>    --bugs          Run once with each bug in the ## Bugs table put back</tspan></text></g>
+<g class="l89" opacity="0"><text x="16" y="595"><tspan>    --json          Print JSON instead (never coloured)</tspan></text></g>
+<g class="l90" opacity="0"><text x="16" y="614"><tspan>    --help|-h       Show help</tspan></text></g>
+<g class="l91" opacity="0"><text x="16" y="633"></text></g>
+<g class="l92" opacity="0"><text x="16" y="652"><tspan opacity="0.6">proof &lt;command&gt; --help for its flags · docs/spec.md for the contract language</tspan></text></g>
 </svg>

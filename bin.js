@@ -124,6 +124,8 @@ async function run({ args, flags }) {
   const asJson = flags.json
   const opts = { rules: ruleIds(flags), seeds: int(flags.seeds, 'seeds'), mode: flags.mode, rebaseline: !!flags.rebaseline }
   const target = proof.runner.resolveTarget(args.case)
+  const bugNames = list(flags.bug)
+  if (flags.at || bugNames.length || flags.bugs) return runVariants(target, flags, opts, bugNames)
   const live = asJson ? progress({}) : progress(process.stderr)
   opts.onProgress = live.update
   if (target.kind === 'feature') {
@@ -176,6 +178,135 @@ async function run({ args, flags }) {
     )
   })
   process.exitCode = r.manifest.rules.some((x) => x.status === 'fail') || r.manifest.regressed.length > 0 ? 1 : 0
+}
+
+// --bug a --bug b,c
+function list(values) {
+  return [...(values || [])].flatMap((v) => String(v).split(',')).map((v) => v.trim()).filter(Boolean)
+}
+
+const BUGSTYLE = { caught: ['✔', 'green'], missed: ['✘', 'red'], stale: ['?', 'yellow'], unavailable: ['⊘', 'dim'] }
+const VERDICTSTYLE = { held: ['✔', 'green'], new: ['✔', 'green'], flagged: ['!', 'yellow'], broken: ['✘', 'red'], regressed: ['✘', 'red'] }
+
+// One line per bug: its verdict, then (dim) why
+function bugLine(b, width, evidence = true) {
+  const [sym, color] = BUGSTYLE[b.status]
+  const pad = 2 + 2 + width + 2
+  const text = b.status === 'caught' ? `caught by ${b.by.join(', ')}${b.met.length ? s.dim(` · ${b.met.join(', ')} met anyway`) : ''}` : b.status === 'missed' ? s.red(`missed: ${b.met.join(', ')} met with the bug put back`) : s[color](b.status) + s.dim(': ' + b.reason)
+  let t = `  ${s[color](sym)} ${s.bold(b.name)}${' '.repeat(Math.max(0, width - b.name.length))}  ${b.status === 'caught' || b.status === 'missed' ? text : ''}`
+  if (b.status !== 'caught' && b.status !== 'missed') t += s[color](b.status)
+  t += '\n'
+  const why = b.status === 'caught' ? evidence && b.evidence : b.status === 'missed' ? null : b.reason
+  if (why) for (const l of wrap(why, s.columns - pad, 2)) t += ' '.repeat(pad) + s.dim(l) + '\n'
+  return t
+}
+
+// proof run --at <ref> | --bug <name> | --bugs: the same contract against another version of the code
+async function runVariants(target, flags, opts, bugNames) {
+  if (flags.at && (bugNames.length || flags.bugs)) throw new Error('--at and --bug are different variants: give one or the other')
+  if (opts.rebaseline) throw new Error('--rebaseline: a variant never becomes the baseline')
+  const asJson = flags.json
+  const parts = proof.variant.partsOf(target)
+  const jobs = []
+  if (flags.at) for (const p of parts) jobs.push({ part: p, spec: { at: flags.at }, label: `at ${flags.at}` })
+  else {
+    const found = proof.variant.findBugs(parts, bugNames, !!flags.bugs)
+    if (!found.length) throw new Error(`no bugs listed under ## Bugs in ${parts.map((p) => path.relative(process.cwd(), p.contract.file) || p.contract.file).join(', ')}`)
+    for (const e of found) jobs.push({ part: e.part, spec: { bug: e.bug }, entry: e, label: `bug ${e.bug.name} (${e.bug.from})` })
+  }
+  const results = []
+  let failed = false
+  for (const job of jobs) {
+    const live = asJson ? progress({}) : progress(process.stderr)
+    const where = job.part.name ? s.teal(s.bold(job.part.name)) + ' ' : ''
+    if (!asJson) {
+      const c = proof.runner.loadCase(job.part.dir)
+      process.stdout.write((results.length ? '\n' : '') + title('run', where + s.teal(c.contract.name), job.label, `${opts.mode || c.config.mode} order`, seedsOf(proof.runner.plan(c, opts).seeds), opts.rules && `only ${opts.rules.join(', ')}`))
+    }
+    let ran
+    try {
+      ran = await proof.variant.runVariant([{ dir: job.part.dir, label: job.part.name }], job.spec, Object.assign({}, opts, { onProgress: live.update }))
+    } finally {
+      live.stop()
+    }
+    const r = ran.runs[0] && ran.runs[0].result
+    const v = job.entry ? proof.variant.verdict(job.entry.bug, ran) : null
+    if (ran.status !== 'ran' || r.manifest.rules.some((x) => x.status === 'fail')) failed = true
+    results.push({ name: ran.name, part: job.part.name, status: ran.status, reason: ran.reason || null, at: flags.at || null, bug: job.entry ? job.entry.bug.name : null, verdict: v, manifest: r ? r.manifest : null, traces: r ? r.traces : null, files: r ? r.files : null })
+    if (asJson) continue
+    if (!r) {
+      const st = ran.status === 'stale' ? s.yellow('? stale') : s.dim('⊘ unavailable')
+      process.stdout.write(`\n${st}${s.dim(': ' + ran.reason)}\n`)
+      continue
+    }
+    const m = r.manifest
+    let t = ruleTable(m.rules, { contract: m.contract }) + '\n'
+    if (v) t += bugLine(Object.assign({ name: job.entry.bug.name }, v), job.entry.bug.name.length, false).replace(/^ {2}/, '')
+    t += s.counts(m.counts) + s.dim(`  (${m.runs} scenario runs)`) + '\n'
+    t += s.dim(`manifest  ${r.files.md}`) + '\n' + s.dim(`traces    ${r.traces}`) + '\n'
+    process.stdout.write(t)
+  }
+  if (asJson) out({ variants: results }, true)
+  process.exitCode = failed ? 1 : 0
+}
+
+async function prove({ args, flags }) {
+  const asJson = flags.json
+  const target = proof.runner.resolveTarget(args.case)
+  const parts = proof.variant.partsOf(target)
+  const live = asJson ? progress({}) : progress(process.stderr)
+  const nbugs = parts.reduce((n, p) => n + (p.contract.bugs || []).length, 0)
+  if (!asJson) {
+    const name = target.kind === 'feature' ? path.basename(target.dir) : parts[0].contract.name
+    process.stdout.write(title('prove', s.teal(name), 'after', flags.base && `before (${flags.base})`, `${nbugs} bug${nbugs === 1 ? '' : 's'}`, flags.mode && `${flags.mode} order`, flags.strict && 'strict'))
+  }
+  let r
+  try {
+    r = await proof.variant.prove(target, { base: flags.base, strict: !!flags.strict, seeds: int(flags.seeds, 'seeds'), mode: flags.mode, onProgress: live.update })
+  } finally {
+    live.stop()
+  }
+  out(r, asJson, (v) => {
+    let t = ''
+    for (const run of v.after.runs) {
+      t += '\n' + s.teal(s.bold('after')) + (run.label ? ' ' + s.bold(run.label) : '') + '  ' + s.dim(`the code as it is · ${run.manifest.runs} scenario runs`) + '\n'
+      t += ruleTable(run.manifest.rules, { contract: run.manifest.contract })
+    }
+    if (v.before) {
+      t += '\n' + s.teal(s.bold('before')) + '  ' + s.dim(`the code at ${v.before.ref}, the contract as it is now`) + '\n\n'
+      const idw = Math.max(0, ...v.before.rules.map((x) => x.id.length))
+      const pad = 2 + 2 + idw + 2
+      for (const x of v.before.rules) {
+        const [sym, color] = VERDICTSTYLE[x.verdict]
+        t += `  ${s[color](sym)} ${s.bold(x.id)}${' '.repeat(idw - x.id.length)}  ${s[color === 'green' ? 'bold' : color](proof.variant.VERDICT[x.verdict][1])}\n`
+        if (x.guard) t += ' '.repeat(pad) + s.dim(fit('guard: ' + x.guard, s.columns - pad)) + '\n'
+        if (x.evidence && x.verdict !== 'held') for (const l of wrap(`${proof.manifest.LABEL[x.before]} before: ${x.evidence}`, s.columns - pad, 2)) t += ' '.repeat(pad) + s.dim(l) + '\n'
+      }
+    }
+    t += '\n' + s.teal(s.bold('bugs')) + '  ' + s.dim('each put back into the code as it is') + '\n\n'
+    if (!v.bugs.length) t += '  ' + s.dim('none listed under ## Bugs') + '\n'
+    const bw = Math.max(0, ...v.bugs.map((b) => b.name.length))
+    for (const b of v.bugs) t += bugLine(b, bw)
+    t += '\n'
+    for (const f of v.failures) t += s.red('✘ ' + f) + '\n'
+    for (const w of v.warnings) t += s.yellow('! ' + w) + '\n'
+    const caught = v.bugs.filter((b) => b.status === 'caught').length
+    const summary = [`every rule met after the change`, v.before && `${v.before.rules.filter((x) => x.verdict === 'new').length} new rule${v.before.rules.filter((x) => x.verdict === 'new').length === 1 ? '' : 's'} not met before it, ${v.before.rules.filter((x) => x.verdict === 'held').length} guard${v.before.rules.filter((x) => x.verdict === 'held').length === 1 ? '' : 's'} held`, `${caught} of ${v.bugs.length} bug${v.bugs.length === 1 ? '' : 's'} caught`].filter(Boolean).join(', ')
+    t += v.ok ? s.green(s.bold('✔ proven: ') + summary) + '\n' : s.red(s.bold(`✘ not proven: ${v.failures.length} problem${v.failures.length === 1 ? '' : 's'}`)) + '\n'
+    t += s.dim(`manifest  ${v.files.md}`) + '\n'
+    return t
+  })
+  process.exitCode = r.ok ? 0 : 1
+}
+
+function bugAdd({ args, flags }) {
+  const r = proof.bugs.add(args.case, args.name, { fix: flags.fix, caughtBy: list(flags.caughtBy), base: flags.base })
+  out(r, flags.json, (v) => s.green('✔ ') + `added bug ${s.bold(v.name)} to ${v.contract}\n  ${s.dim(v.row)}\n` + v.warnings.map((w) => s.yellow('! ' + w) + '\n').join(''))
+}
+
+function bugSave({ args, flags }) {
+  const r = proof.bugs.save(args.case, args.name, { from: flags.from === undefined ? null : flags.from, staged: !!flags.staged, diff: flags.diff === undefined ? null : flags.diff, caughtBy: list(flags.caughtBy), ref: flags.ref || null })
+  out(r, flags.json, (v) => s.green('✔ ') + `saved ${s.bold(v.ref + ':' + v.file)} ${s.dim(`(commit ${v.commit.slice(0, 12)}, ${v.bytes} bytes; nothing checked out)`)}\n  ${s.dim(v.row)}  ${s.dim('in ' + v.contract)}\n`)
 }
 
 function check({ args, flags, positionals }) {
@@ -256,7 +387,15 @@ function lint({ args, flags }) {
 }
 
 async function replay({ args, flags }) {
-  const r = await proof.runner.replay(args.case, args.scenario, int(args.seed, 'seed'), { times: int(flags.times, 'times', 1) })
+  const times = int(flags.times, 'times', 1)
+  const seed = int(args.seed, 'seed')
+  let r
+  if (flags.at && flags.bug) throw new Error('--at and --bug are different variants: give one or the other')
+  if (flags.at || flags.bug) {
+    const dir = proof.runner.resolveCase(args.case)
+    const spec = flags.at ? { at: flags.at } : { bug: proof.variant.findBugs(proof.variant.partsOf({ kind: 'case', dir }), [flags.bug], false)[0].bug }
+    r = await proof.variant.replayVariant(dir, spec, args.scenario, seed, { times })
+  } else r = await proof.runner.replay(args.case, args.scenario, seed, { times })
   out(r, flags.json, (v) => {
     const crashes = v.runs.filter((x) => x.crashed).length
     const same = v.distinctStrict === 1
@@ -332,8 +471,56 @@ const commands = [
     flag('--seeds <n>', 'Seeds per scenario, overriding each rule'),
     mode(),
     flag('--rebaseline', 'Save this run as the new baseline'),
+    flag('--at <ref>', "Run the code as of <ref> (a commit, branch or tag) with the current contract and scenarios"),
+    flag('--bug <name>', 'Put a bug from the ## Bugs table back into the code and run with it; repeatable').multiple(),
+    flag('--bugs', 'Run once with each bug in the ## Bugs table put back'),
     json(),
     run
+  ),
+  command(
+    'prove',
+    summary('Prove the rules have teeth: after, before and every known bug'),
+    description(
+      'Runs the contract against the code as it is (every rule must be met), against the code\nat --base with the current contract (the new rules must not be met, guards must be), and\nwith each bug in the ## Bugs table put back (the rules that claim to catch it must not be\nmet). Each variant runs in a scratch git worktree; the working tree is never touched.\nWrites one manifest with every section. Exits 1 when a rule isn\'t met, a guard isn\'t met\nbefore, or a bug is missed; with --strict, also when a rule is met before the change too\nor a bug is stale or unavailable.'
+    ),
+    arg('<case>', 'Case name or folder, a part (feature/part), or a feature'),
+    flag('--base <ref>', 'The code before the change, e.g. origin/main'),
+    flag('--strict', 'Fail on warnings too: rules met before the change, stale or unavailable bugs'),
+    flag('--seeds <n>', 'Seeds per scenario, overriding each rule'),
+    mode(),
+    json(),
+    prove
+  ),
+  command(
+    'bug',
+    summary('Add a known bug to a contract: the rules that must catch it'),
+    description('Bugs live in git, not in main: name the commit that fixed one (bug add --fix),\nor save a patch to the proof-bugs branch (bug save). Both add a row to ## Bugs.'),
+    command(
+      'add',
+      summary('Add a bug as the reverse of the commit that fixed it'),
+      description('Writes only the table row: the patch is worked out from the commit each time it runs.\nName the commit on the main line: a squash merge drops a branch\'s commits.'),
+      arg('<case>', 'Case name or folder, or a part (feature/part)'),
+      arg('<name>', 'A short name for the bug'),
+      flag('--fix <sha>', 'The commit that fixed it (required)'),
+      flag('--caught-by <ids>', 'The rules that must catch it: ID,ID; repeatable').multiple(),
+      flag('--base <ref>', 'Warn unless the fix is on this ref (default origin/HEAD)'),
+      json(),
+      bugAdd
+    ),
+    command(
+      'save',
+      summary('Save a bug as a patch on the proof-bugs branch'),
+      description('Commits <feature>/<part>/<name>.patch to the branch with git plumbing: it is never\nchecked out, and the working tree and index are untouched. Saving again refreshes it.'),
+      arg('<case>', 'Case name or folder, or a part (feature/part)'),
+      arg('<name>', 'A short name for the bug'),
+      flag('--from <patch>', 'A patch file that puts the bug in'),
+      flag('--staged', 'The staged changes put the bug in'),
+      flag('--diff <ref>', 'The changes since <ref> put the bug in'),
+      flag('--caught-by <ids>', 'The rules that must catch it: ID,ID; repeatable (kept when refreshing)').multiple(),
+      flag('--ref <branch>', 'The branch to save to (default proof-bugs, or "bugsRef" in proof.json)'),
+      json(),
+      bugSave
+    )
   ),
   command(
     'check',
@@ -355,6 +542,8 @@ const commands = [
     arg('<scenario>', 'Scenario name'),
     arg('<seed>', 'Seed number'),
     flag('--times <n>', 'Run it this many times (default 1)'),
+    flag('--at <ref>', 'Replay it on the code as of <ref>'),
+    flag('--bug <name>', 'Replay it with a bug from the ## Bugs table put back'),
     json(),
     replay
   ),

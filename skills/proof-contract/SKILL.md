@@ -115,6 +115,7 @@ Fields:
 - `seeds`: more for anything racy (30–50), fewer for plain behaviour (1–20).
 - `blocked on` / `assumes`: see open questions.
 - `relies on`: rules in this part (`ID`) or another part (`part/ID`) whose guarantee this rule builds on.
+- `guard`: for a rule about behaviour that exists today and must not break (the guards of an amendment), say what it guards: `- guard: replies already go to the device the chat is open on`. `proof prove --base <ref>` runs the contract against the code before the change and expects every guard met there, and every other rule not met: a rule that isn't a guard and passes before the change tests nothing the change adds. So a guard's scenario must work on the old code: don't put a guard only on a scenario that calls the feature's new API.
 
 How to write good ones:
 - **Invariants beat cases.** "A run is started by at most one device", over every scenario, catches races nobody wrote down. Write them for every feature: at most once, exactly once, never by a stranger, never before X.
@@ -122,7 +123,7 @@ How to write good ones:
 - **One behaviour per rule**, so a failure names one thing. Split rather than stacking clauses that test different behaviours.
 - **A `never` needs a positive control.** A `never` on an event a correct build never emits reports can't run, because the event was never seen. Add a step where the event must happen, so its absence elsewhere counts.
 - **Anchor "while X" on the scenario's own action** (`api.switch`, `target: offline`), not on a fault that may happen at any time.
-- **Every rule must be able to fail.** For each, write down (to yourself) the bug that would break it. If none comes to mind, the rule is decoration.
+- **Every rule must be able to fail.** For each, write down (to yourself) the bug that would break it. If none comes to mind, the rule is decoration. When the feature fixes a known bug, or the code has a bug the rule exists to stop coming back, put it in the `## Bugs` table (below), so `proof prove` shows the rule catches it.
 - **Cover the hostile paths**: offline at the moment of the action, restart mid-way, the old device coming back after a switch, a stranger trying it, two devices racing, a message during a run.
 - **Rule sets**: read the repo's `proof/proof.json` and every set it lists (`proof lint` on a part shows them). An `answer` set's rules are each answered by every part with its own version (same ID, its routes, options and decision points), or waived under `## Waivers` with a real reason a reviewer can disagree with. Don't waive fuzz, chaos or option coverage on a part that adds a route or option. An `inherit` set's rules (the repo's own, like "lint passes") join every part as they are: don't copy or redefine them; waive one only with a reason.
 - **Layer rules**: include the rules of the layers the change touches (stable API, storage format) as their own IDs. Read the repo's own rules and decision records first. A rule about the repo rather than a run ("`spec/local` doesn't change", "the generated spec is clean", "cross-version decode passes") is `check: cmd <command>`, using the repo's own commands and tests. A rule that needs a reading of the design is `human`. Agreement between replicas is a `view.settled` rule over every scenario.
@@ -141,6 +142,24 @@ Check language cheat sheet (full grammar in `docs/spec.md`):
 
 Use the ```` ```ruby check ```` fence so GitHub highlights it.
 
+## 5b. Bugs
+
+When the feature fixes bugs, or risks bugs that have happened before, list them after the rules, each with the rules that must catch it:
+
+```markdown
+## Bugs
+
+| Bug | From | Caught by |
+|---|---|---|
+| lost-ack | fix 3e1a9c0b72d4 | SYNC-02 |
+| double-close | ref double-close | CONN-01, CONN-03 |
+```
+
+- **From** is `fix <sha>`: the commit on the main line that fixed it (proof runs its reverse; nothing is stored). Name the main-line commit: a squash merge drops a PR branch's commits. For a bug that isn't one commit's reverse, `proof bug save <case> <name> --from <patch>` puts the patch on the `proof-bugs` branch and writes a `ref <name>` row. Never commit patch files to main.
+- **Caught by** names rules that are mechanical (not human) and that fail, crash or can't run with the bug put back. A bug all of whose rules still pass is *missed*, and `proof prove` fails: the rule is too weak, or a rule is missing.
+- Use `proof bug add <case> <name> --fix <sha> --caught-by ID` rather than editing the table by hand; it checks the commit and the IDs.
+- **Agents fixing code add an entry for every bug they fix** that a rule should have caught, and propose a rule when none does.
+
 ## 6. Scenarios
 
 A table: scenario name, the devices in it, its level (logic, integration or end to end), what is real and what is faked, and **what the seed decides** (timing of the fault, which device sends first, whether the old device comes back). The scenarios themselves are written later, next to the code they drive, by the test agent. The contract only names them. Note which test helpers they build on (for a networked feature: the repo's local network or DHT testnet helper), and give each `never` rule's positive control a scenario step.
@@ -151,6 +170,8 @@ A table: scenario name, the devices in it, its level (logic, integration or end 
 proof lint <feature>                 # from the repo; add --with <other-repo> for a split feature
 proof run <feature>                  # the baseline: expect can't-run for unwritten scenarios
 ```
+
+Once the code is written, `proof prove <feature> --base origin/main` is the check before the PR is done: every rule met, the new rules not met before the change, the guards met, every bug caught.
 
 `lint` must show no errors: every AC covered, every answer-set rule answered or waived, every check parses, every event declared, every check has a scenario. Warnings for blocked rules are expected until the open questions are answered.
 

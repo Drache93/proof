@@ -1,0 +1,239 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="909" height="745" viewBox="0 0 909 745" role="img" aria-label="A terminal session, prove the rules have teeth: git log --oneline; sed -n '/^## Bugs/,$p' linking/contract.md; proof prove linking --base HEAD~1 --seeds 10">
+<style>
+text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;font-size:14px;fill:#d7e2e0;white-space:pre;font-variant-ligatures:none}
+.cap{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:600;fill:#26d7c4;white-space:normal}
+.ctr{font-size:12px;fill:#7a8a88}
+.call{fill:#4de0d0;font-weight:bold}
+@keyframes k0{0%{opacity:1}25.625%{opacity:0}}.l0{animation:k0 39.18s step-end infinite}
+@keyframes k1{0%{opacity:1}25.625%{opacity:0}}.l1{animation:k1 39.18s step-end infinite}
+@keyframes k2{0%{opacity:1}25.625%{opacity:0}}.l2{animation:k2 39.18s step-end infinite}
+@keyframes k3{0%{opacity:0}1.531%{opacity:1}1.736%{opacity:0}}.l3{animation:k3 39.18s step-end infinite}
+@keyframes k4{0%{opacity:0}1.736%{opacity:1}1.940%{opacity:0}}.l4{animation:k4 39.18s step-end infinite}
+@keyframes k5{0%{opacity:0}1.940%{opacity:1}2.144%{opacity:0}}.l5{animation:k5 39.18s step-end infinite}
+@keyframes k6{0%{opacity:0}2.144%{opacity:1}2.348%{opacity:0}}.l6{animation:k6 39.18s step-end infinite}
+@keyframes k7{0%{opacity:0}2.348%{opacity:1}2.552%{opacity:0}}.l7{animation:k7 39.18s step-end infinite}
+@keyframes k8{0%{opacity:0}2.552%{opacity:1}2.757%{opacity:0}}.l8{animation:k8 39.18s step-end infinite}
+@keyframes k9{0%{opacity:0}2.757%{opacity:1}2.961%{opacity:0}}.l9{animation:k9 39.18s step-end infinite}
+@keyframes k10{0%{opacity:0}2.961%{opacity:1}3.165%{opacity:0}}.l10{animation:k10 39.18s step-end infinite}
+@keyframes k11{0%{opacity:0}3.165%{opacity:1}3.369%{opacity:0}}.l11{animation:k11 39.18s step-end infinite}
+@keyframes k12{0%{opacity:0}3.369%{opacity:1}3.573%{opacity:0}}.l12{animation:k12 39.18s step-end infinite}
+@keyframes k13{0%{opacity:0}3.573%{opacity:1}3.777%{opacity:0}}.l13{animation:k13 39.18s step-end infinite}
+@keyframes k14{0%{opacity:0}3.777%{opacity:1}3.982%{opacity:0}}.l14{animation:k14 39.18s step-end infinite}
+@keyframes k15{0%{opacity:0}3.982%{opacity:1}4.186%{opacity:0}}.l15{animation:k15 39.18s step-end infinite}
+@keyframes k16{0%{opacity:0}4.186%{opacity:1}4.390%{opacity:0}}.l16{animation:k16 39.18s step-end infinite}
+@keyframes k17{0%{opacity:0}4.390%{opacity:1}4.594%{opacity:0}}.l17{animation:k17 39.18s step-end infinite}
+@keyframes k18{0%{opacity:0}4.594%{opacity:1}4.798%{opacity:0}}.l18{animation:k18 39.18s step-end infinite}
+@keyframes k19{0%{opacity:0}4.798%{opacity:1}25.625%{opacity:0}}.l19{animation:k19 39.18s step-end infinite}
+@keyframes k20{0%{opacity:0}7.555%{opacity:1}25.625%{opacity:0}}.l20{animation:k20 39.18s step-end infinite}
+@keyframes k21{0%{opacity:0}7.912%{opacity:1}25.625%{opacity:0}}.l21{animation:k21 39.18s step-end infinite}
+@keyframes k22{0%{opacity:0}10.311%{opacity:1}25.625%{opacity:0}}.l22{animation:k22 39.18s step-end infinite}
+@keyframes k23{0%{opacity:0}25.625%{opacity:1}59.214%{opacity:0}}.l23{animation:k23 39.18s step-end infinite}
+@keyframes k24{0%{opacity:0}25.625%{opacity:1}59.214%{opacity:0}}.l24{animation:k24 39.18s step-end infinite}
+@keyframes k25{0%{opacity:0}25.625%{opacity:1}59.214%{opacity:0}}.l25{animation:k25 39.18s step-end infinite}
+@keyframes k26{0%{opacity:0}27.157%{opacity:1}27.565%{opacity:0}}.l26{animation:k26 39.18s step-end infinite}
+@keyframes k27{0%{opacity:0}27.565%{opacity:1}27.973%{opacity:0}}.l27{animation:k27 39.18s step-end infinite}
+@keyframes k28{0%{opacity:0}27.973%{opacity:1}28.382%{opacity:0}}.l28{animation:k28 39.18s step-end infinite}
+@keyframes k29{0%{opacity:0}28.382%{opacity:1}28.790%{opacity:0}}.l29{animation:k29 39.18s step-end infinite}
+@keyframes k30{0%{opacity:0}28.790%{opacity:1}29.199%{opacity:0}}.l30{animation:k30 39.18s step-end infinite}
+@keyframes k31{0%{opacity:0}29.199%{opacity:1}29.607%{opacity:0}}.l31{animation:k31 39.18s step-end infinite}
+@keyframes k32{0%{opacity:0}29.607%{opacity:1}30.015%{opacity:0}}.l32{animation:k32 39.18s step-end infinite}
+@keyframes k33{0%{opacity:0}30.015%{opacity:1}30.424%{opacity:0}}.l33{animation:k33 39.18s step-end infinite}
+@keyframes k34{0%{opacity:0}30.424%{opacity:1}30.832%{opacity:0}}.l34{animation:k34 39.18s step-end infinite}
+@keyframes k35{0%{opacity:0}30.832%{opacity:1}31.240%{opacity:0}}.l35{animation:k35 39.18s step-end infinite}
+@keyframes k36{0%{opacity:0}31.240%{opacity:1}31.649%{opacity:0}}.l36{animation:k36 39.18s step-end infinite}
+@keyframes k37{0%{opacity:0}31.649%{opacity:1}32.057%{opacity:0}}.l37{animation:k37 39.18s step-end infinite}
+@keyframes k38{0%{opacity:0}32.057%{opacity:1}32.466%{opacity:0}}.l38{animation:k38 39.18s step-end infinite}
+@keyframes k39{0%{opacity:0}32.466%{opacity:1}32.874%{opacity:0}}.l39{animation:k39 39.18s step-end infinite}
+@keyframes k40{0%{opacity:0}32.874%{opacity:1}33.282%{opacity:0}}.l40{animation:k40 39.18s step-end infinite}
+@keyframes k41{0%{opacity:0}33.282%{opacity:1}33.691%{opacity:0}}.l41{animation:k41 39.18s step-end infinite}
+@keyframes k42{0%{opacity:0}33.691%{opacity:1}34.099%{opacity:0}}.l42{animation:k42 39.18s step-end infinite}
+@keyframes k43{0%{opacity:0}34.099%{opacity:1}34.507%{opacity:0}}.l43{animation:k43 39.18s step-end infinite}
+@keyframes k44{0%{opacity:0}34.507%{opacity:1}34.916%{opacity:0}}.l44{animation:k44 39.18s step-end infinite}
+@keyframes k45{0%{opacity:0}34.916%{opacity:1}35.324%{opacity:0}}.l45{animation:k45 39.18s step-end infinite}
+@keyframes k46{0%{opacity:0}35.324%{opacity:1}59.214%{opacity:0}}.l46{animation:k46 39.18s step-end infinite}
+@keyframes k47{0%{opacity:0}38.285%{opacity:1}59.214%{opacity:0}}.l47{animation:k47 39.18s step-end infinite}
+@keyframes k48{0%{opacity:0}38.642%{opacity:1}59.214%{opacity:0}}.l48{animation:k48 39.18s step-end infinite}
+@keyframes k49{0%{opacity:0}38.999%{opacity:1}59.214%{opacity:0}}.l49{animation:k49 39.18s step-end infinite}
+@keyframes k50{0%{opacity:0}39.357%{opacity:1}59.214%{opacity:0}}.l50{animation:k50 39.18s step-end infinite}
+@keyframes k51{0%{opacity:0}39.714%{opacity:1}59.214%{opacity:0}}.l51{animation:k51 39.18s step-end infinite}
+@keyframes k52{0%{opacity:0}40.071%{opacity:1}59.214%{opacity:0}}.l52{animation:k52 39.18s step-end infinite}
+@keyframes k53{0%{opacity:0}40.429%{opacity:1}59.214%{opacity:0}}.l53{animation:k53 39.18s step-end infinite}
+@keyframes k54{0%{opacity:0}40.786%{opacity:1}59.214%{opacity:0}}.l54{animation:k54 39.18s step-end infinite}
+@keyframes k55{0%{opacity:0}41.143%{opacity:1}59.214%{opacity:0}}.l55{animation:k55 39.18s step-end infinite}
+@keyframes k56{0%{opacity:0}41.501%{opacity:1}59.214%{opacity:0}}.l56{animation:k56 39.18s step-end infinite}
+@keyframes k57{0%{opacity:0}43.900%{opacity:1}59.214%{opacity:0}}.l57{animation:k57 39.18s step-end infinite}
+@keyframes k58{0%{opacity:0}59.214%{opacity:1}100.000%{opacity:0}}.l58{animation:k58 39.18s step-end infinite}
+@keyframes k59{0%{opacity:0}59.214%{opacity:1}100.000%{opacity:0}}.l59{animation:k59 39.18s step-end infinite}
+@keyframes k60{0%{opacity:0}59.214%{opacity:1}100.000%{opacity:0}}.l60{animation:k60 39.18s step-end infinite}
+@keyframes k61{0%{opacity:0}60.745%{opacity:1}61.154%{opacity:0}}.l61{animation:k61 39.18s step-end infinite}
+@keyframes k62{0%{opacity:0}61.154%{opacity:1}61.562%{opacity:0}}.l62{animation:k62 39.18s step-end infinite}
+@keyframes k63{0%{opacity:0}61.562%{opacity:1}61.970%{opacity:0}}.l63{animation:k63 39.18s step-end infinite}
+@keyframes k64{0%{opacity:0}61.970%{opacity:1}62.379%{opacity:0}}.l64{animation:k64 39.18s step-end infinite}
+@keyframes k65{0%{opacity:0}62.379%{opacity:1}62.787%{opacity:0}}.l65{animation:k65 39.18s step-end infinite}
+@keyframes k66{0%{opacity:0}62.787%{opacity:1}63.196%{opacity:0}}.l66{animation:k66 39.18s step-end infinite}
+@keyframes k67{0%{opacity:0}63.196%{opacity:1}63.604%{opacity:0}}.l67{animation:k67 39.18s step-end infinite}
+@keyframes k68{0%{opacity:0}63.604%{opacity:1}64.012%{opacity:0}}.l68{animation:k68 39.18s step-end infinite}
+@keyframes k69{0%{opacity:0}64.012%{opacity:1}64.421%{opacity:0}}.l69{animation:k69 39.18s step-end infinite}
+@keyframes k70{0%{opacity:0}64.421%{opacity:1}64.829%{opacity:0}}.l70{animation:k70 39.18s step-end infinite}
+@keyframes k71{0%{opacity:0}64.829%{opacity:1}65.237%{opacity:0}}.l71{animation:k71 39.18s step-end infinite}
+@keyframes k72{0%{opacity:0}65.237%{opacity:1}65.646%{opacity:0}}.l72{animation:k72 39.18s step-end infinite}
+@keyframes k73{0%{opacity:0}65.646%{opacity:1}66.054%{opacity:0}}.l73{animation:k73 39.18s step-end infinite}
+@keyframes k74{0%{opacity:0}66.054%{opacity:1}66.462%{opacity:0}}.l74{animation:k74 39.18s step-end infinite}
+@keyframes k75{0%{opacity:0}66.462%{opacity:1}66.871%{opacity:0}}.l75{animation:k75 39.18s step-end infinite}
+@keyframes k76{0%{opacity:0}66.871%{opacity:1}67.279%{opacity:0}}.l76{animation:k76 39.18s step-end infinite}
+@keyframes k77{0%{opacity:0}67.279%{opacity:1}67.688%{opacity:0}}.l77{animation:k77 39.18s step-end infinite}
+@keyframes k78{0%{opacity:0}67.688%{opacity:1}68.096%{opacity:0}}.l78{animation:k78 39.18s step-end infinite}
+@keyframes k79{0%{opacity:0}68.096%{opacity:1}68.504%{opacity:0}}.l79{animation:k79 39.18s step-end infinite}
+@keyframes k80{0%{opacity:0}68.504%{opacity:1}68.913%{opacity:0}}.l80{animation:k80 39.18s step-end infinite}
+@keyframes k81{0%{opacity:0}68.913%{opacity:1}69.321%{opacity:0}}.l81{animation:k81 39.18s step-end infinite}
+@keyframes k82{0%{opacity:0}69.321%{opacity:1}100.000%{opacity:0}}.l82{animation:k82 39.18s step-end infinite}
+@keyframes k83{0%{opacity:0}72.282%{opacity:1}100.000%{opacity:0}}.l83{animation:k83 39.18s step-end infinite}
+@keyframes k84{0%{opacity:0}72.639%{opacity:1}100.000%{opacity:0}}.l84{animation:k84 39.18s step-end infinite}
+@keyframes k85{0%{opacity:0}72.996%{opacity:1}100.000%{opacity:0}}.l85{animation:k85 39.18s step-end infinite}
+@keyframes k86{0%{opacity:0}73.354%{opacity:1}100.000%{opacity:0}}.l86{animation:k86 39.18s step-end infinite}
+@keyframes k87{0%{opacity:0}73.711%{opacity:1}100.000%{opacity:0}}.l87{animation:k87 39.18s step-end infinite}
+@keyframes k88{0%{opacity:0}74.068%{opacity:1}100.000%{opacity:0}}.l88{animation:k88 39.18s step-end infinite}
+@keyframes k89{0%{opacity:0}74.426%{opacity:1}100.000%{opacity:0}}.l89{animation:k89 39.18s step-end infinite}
+@keyframes k90{0%{opacity:0}74.783%{opacity:1}100.000%{opacity:0}}.l90{animation:k90 39.18s step-end infinite}
+@keyframes k91{0%{opacity:0}75.140%{opacity:1}100.000%{opacity:0}}.l91{animation:k91 39.18s step-end infinite}
+@keyframes k92{0%{opacity:0}75.498%{opacity:1}100.000%{opacity:0}}.l92{animation:k92 39.18s step-end infinite}
+@keyframes k93{0%{opacity:0}75.855%{opacity:1}100.000%{opacity:0}}.l93{animation:k93 39.18s step-end infinite}
+@keyframes k94{0%{opacity:0}76.212%{opacity:1}100.000%{opacity:0}}.l94{animation:k94 39.18s step-end infinite}
+@keyframes k95{0%{opacity:0}76.570%{opacity:1}100.000%{opacity:0}}.l95{animation:k95 39.18s step-end infinite}
+@keyframes k96{0%{opacity:0}76.927%{opacity:1}100.000%{opacity:0}}.l96{animation:k96 39.18s step-end infinite}
+@keyframes k97{0%{opacity:0}77.284%{opacity:1}100.000%{opacity:0}}.l97{animation:k97 39.18s step-end infinite}
+@keyframes k98{0%{opacity:0}77.642%{opacity:1}100.000%{opacity:0}}.l98{animation:k98 39.18s step-end infinite}
+@keyframes k99{0%{opacity:0}77.999%{opacity:1}100.000%{opacity:0}}.l99{animation:k99 39.18s step-end infinite}
+@keyframes k100{0%{opacity:0}78.356%{opacity:1}100.000%{opacity:0}}.l100{animation:k100 39.18s step-end infinite}
+@keyframes k101{0%{opacity:0}78.714%{opacity:1}100.000%{opacity:0}}.l101{animation:k101 39.18s step-end infinite}
+@keyframes k102{0%{opacity:0}79.071%{opacity:1}100.000%{opacity:0}}.l102{animation:k102 39.18s step-end infinite}
+@keyframes k103{0%{opacity:0}79.428%{opacity:1}100.000%{opacity:0}}.l103{animation:k103 39.18s step-end infinite}
+@keyframes k104{0%{opacity:0}79.786%{opacity:1}100.000%{opacity:0}}.l104{animation:k104 39.18s step-end infinite}
+@keyframes k105{0%{opacity:0}80.143%{opacity:1}100.000%{opacity:0}}.l105{animation:k105 39.18s step-end infinite}
+@keyframes k106{0%{opacity:0}80.500%{opacity:1}100.000%{opacity:0}}.l106{animation:k106 39.18s step-end infinite}
+@keyframes k107{0%{opacity:0}80.858%{opacity:1}100.000%{opacity:0}}.l107{animation:k107 39.18s step-end infinite}
+@keyframes k108{0%{opacity:0}81.215%{opacity:1}100.000%{opacity:0}}.l108{animation:k108 39.18s step-end infinite}
+@keyframes k109{0%{opacity:0}81.572%{opacity:1}100.000%{opacity:0}}.l109{animation:k109 39.18s step-end infinite}
+@keyframes k110{0%{opacity:0}81.930%{opacity:1}100.000%{opacity:0}}.l110{animation:k110 39.18s step-end infinite}
+@keyframes k111{0%{opacity:0}82.287%{opacity:1}100.000%{opacity:0}}.l111{animation:k111 39.18s step-end infinite}
+@keyframes k112{0%{opacity:0}84.686%{opacity:1}100.000%{opacity:0}}.l112{animation:k112 39.18s step-end infinite}
+</style>
+<rect width="909" height="745" rx="10" fill="#0f1716"/>
+<rect width="909" height="30" rx="10" fill="#16211f"/><rect y="20" width="909" height="10" fill="#16211f"/>
+<rect y="30" width="909" height="60" fill="#0a100f"/><rect x="16" y="40" width="3" height="40" fill="#26d7c4"/><rect y="89" width="909" height="1" fill="#1f2d2b"/>
+<circle cx="20" cy="15" r="6" fill="#ff5f57"/><circle cx="40" cy="15" r="6" fill="#febc2e"/><circle cx="60" cy="15" r="6" fill="#28c840"/>
+<text x="454.5" y="20" text-anchor="middle" fill="#7a8a88" style="font-size:12px">proof · prove the rules have teeth</text>
+<g class="l0" opacity="0"><text class="cap" x="26" y="55">HEAD~1 is the code before the fix: the mac saved what it applied in batches. The fix</text><text class="cap" x="26" y="76">commit saves each message at once, and adds LINK-02 to the contract.</text></g>
+<g class="l1" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">1 / 3</text></g>
+<g class="l2" opacity="0"><text x="16" y="120"><tspan fill="#7a8a88"># the change</tspan></text></g>
+<g class="l3" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>g<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l4" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>gi<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l5" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l6" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l7" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git l<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l8" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git lo<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l9" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l10" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l11" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log -<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l12" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l13" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --o<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l14" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --on<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l15" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --one<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l16" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --onel<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l17" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --oneli<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l18" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --onelin<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l19" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>git log --oneline</text></g>
+<g class="l20" opacity="0"><text x="16" y="158"><tspan>e9598c2 Save each message as the mac applies it</tspan></text></g>
+<g class="l21" opacity="0"><text x="16" y="177"><tspan>34a2148 A toy phone-to-mac link</tspan></text></g>
+<g class="l22" opacity="0"><rect x="10" y="198" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="198" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="215">→ A rule that would have passed before the change proves nothing about it.</text></g>
+<g class="l23" opacity="0"><text class="cap" x="26" y="55">The contract lists the bugs its rules exist to catch. LINK-01 is marked as a guard:</text><text class="cap" x="26" y="76">behaviour from before the change that must not break.</text></g>
+<g class="l24" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">2 / 3</text></g>
+<g class="l25" opacity="0"><text x="16" y="120"><tspan fill="#7a8a88"># the bugs the rules must catch</tspan></text></g>
+<g class="l26" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>se<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l27" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l28" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l29" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l30" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l31" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^##<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l32" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## B<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l33" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bug<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l34" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l35" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l36" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p'<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l37" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' l<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l38" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' lin<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l39" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' linki<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l40" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' linking<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l41" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' linking/c<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l42" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' linking/con<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l43" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' linking/contr<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l44" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' linking/contrac<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l45" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' linking/contract.<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l46" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>sed -n '/^## Bugs/,$p' linking/contract.md</text></g>
+<g class="l47" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">## Bugs</tspan></text></g>
+<g class="l48" opacity="0"><text x="16" y="177"></text></g>
+<g class="l49" opacity="0"><text x="16" y="196"><tspan fill="#d7e2e0">The bugs these rules exist to catch. Here they are small patch files, because this example lives inside</tspan></text></g>
+<g class="l50" opacity="0"><text x="16" y="215"><tspan></tspan><tspan fill="#d7e2e0">proof's own repo. In a real repo, name the commit that fixed the bug (`fix &lt;sha&gt;`), or save the patch to</tspan></text></g>
+<g class="l51" opacity="0"><text x="16" y="234"><tspan></tspan><tspan fill="#d7e2e0">the `proof-bugs` branch with `proof bug save` (`ref &lt;name&gt;`), so main never carries them.</tspan></text></g>
+<g class="l52" opacity="0"><text x="16" y="253"></text></g>
+<g class="l53" opacity="0"><text x="16" y="272"><tspan fill="#7a8a88">|</tspan><tspan fill="#d7e2e0"> Bug </tspan><tspan fill="#7a8a88">|</tspan><tspan fill="#d7e2e0"> From </tspan><tspan fill="#7a8a88">|</tspan><tspan fill="#d7e2e0"> Caught by </tspan><tspan fill="#7a8a88">|</tspan></text></g>
+<g class="l54" opacity="0"><text x="16" y="291"><tspan fill="#7a8a88">|</tspan><tspan fill="#7a8a88">---</tspan><tspan fill="#7a8a88">|</tspan><tspan fill="#7a8a88">---</tspan><tspan fill="#7a8a88">|</tspan><tspan fill="#7a8a88">---</tspan><tspan fill="#7a8a88">|</tspan></text></g>
+<g class="l55" opacity="0"><text x="16" y="310"><tspan fill="#7a8a88">|</tspan><tspan fill="#d7e2e0"> lag </tspan><tspan fill="#7a8a88">|</tspan><tspan fill="#d7e2e0"> bugs/lag.patch </tspan><tspan fill="#7a8a88">|</tspan><tspan fill="#d7e2e0"> LINK-02 </tspan><tspan fill="#7a8a88">|</tspan></text></g>
+<g class="l56" opacity="0"><text x="16" y="329"><tspan fill="#7a8a88">|</tspan><tspan fill="#d7e2e0"> no-error-listener </tspan><tspan fill="#7a8a88">|</tspan><tspan fill="#d7e2e0"> bugs/no-error-listener.patch </tspan><tspan fill="#7a8a88">|</tspan><tspan fill="#d7e2e0"> LINK-01 </tspan><tspan fill="#7a8a88">|</tspan></text></g>
+<g class="l57" opacity="0"><rect x="10" y="350" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="350" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="367">→ In a real repo a bug is the fix commit (fix &lt;sha&gt;), so main carries no patches.</text></g>
+<g class="l58" opacity="0"><text class="cap" x="26" y="55">proof prove runs the contract three ways, each in a scratch git worktree: the code as it is,</text><text class="cap" x="26" y="76">the code before the change, and with each bug put back. It says in advance what must fail.</text></g>
+<g class="l59" opacity="0"><text class="ctr" x="893" y="20" text-anchor="end">3 / 3</text></g>
+<g class="l60" opacity="0"><text x="16" y="120"><tspan fill="#7a8a88"># after, before, and every bug</tspan></text></g>
+<g class="l61" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>pr<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l62" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proo<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l63" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l64" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof pr<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l65" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prov<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l66" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l67" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove li<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l68" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove link<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l69" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linkin<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l70" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l71" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l72" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --ba<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l73" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l74" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base H<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l75" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base HEA<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l76" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base HEAD~<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l77" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base HEAD~1 <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l78" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base HEAD~1 --<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l79" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base HEAD~1 --se<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l80" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base HEAD~1 --seed<tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l81" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base HEAD~1 --seeds <tspan fill="#26d7c4">▌</tspan></text></g>
+<g class="l82" opacity="0"><text x="16" y="139"><tspan fill="#26d7c4" font-weight="bold">$ </tspan>proof prove linking --base HEAD~1 --seeds 10</text></g>
+<g class="l83" opacity="0"><text x="16" y="158"><tspan fill="#26d7c4" font-weight="bold">proof prove</tspan><tspan>  </tspan><tspan fill="#26d7c4">toy-linking@0</tspan><tspan opacity="0.6"> · </tspan><tspan>after</tspan><tspan opacity="0.6"> · </tspan><tspan>before (HEAD~1)</tspan><tspan opacity="0.6"> · </tspan><tspan>2 bugs</tspan></text></g>
+<g class="l84" opacity="0"><text x="16" y="177"></text></g>
+<g class="l85" opacity="0"><text x="16" y="196"><tspan fill="#26d7c4" font-weight="bold">after</tspan><tspan>  </tspan><tspan opacity="0.6">the code as it is · 10 scenario runs</tspan></text></g>
+<g class="l86" opacity="0"><text x="16" y="215"></text></g>
+<g class="l87" opacity="0"><text x="16" y="234"><tspan>  </tspan><tspan opacity="0.6">toy-linking@0</tspan></text></g>
+<g class="l88" opacity="0"><text x="16" y="253"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-01</tspan><tspan>  A dropped connection is handled, closed once, and then left alone</tspan></text></g>
+<g class="l89" opacity="0"><text x="16" y="272"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-02</tspan><tspan>  Every message is applied exactly once, even across a restart</tspan></text></g>
+<g class="l90" opacity="0"><text x="16" y="291"><tspan>  </tspan><tspan fill="#6ea8fe">◉</tspan><tspan> </tspan><tspan font-weight="bold">LINK-03</tspan><tspan>  The link feels instant</tspan></text></g>
+<g class="l91" opacity="0"><text x="16" y="310"></text></g>
+<g class="l92" opacity="0"><text x="16" y="329"><tspan fill="#26d7c4" font-weight="bold">before</tspan><tspan>  </tspan><tspan opacity="0.6">the code at HEAD~1, the contract as it is now</tspan></text></g>
+<g class="l93" opacity="0"><text x="16" y="348"></text></g>
+<g class="l94" opacity="0"><text x="16" y="367"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-01</tspan><tspan>  </tspan><tspan font-weight="bold">guard: met before and after</tspan></text></g>
+<g class="l95" opacity="0"><text x="16" y="386"><tspan>             </tspan><tspan opacity="0.6">guard: dropped connections were handled before the restart fix, and still must be</tspan></text></g>
+<g class="l96" opacity="0"><text x="16" y="405"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">LINK-02</tspan><tspan>  </tspan><tspan font-weight="bold">new: not met before the change</tspan></text></g>
+<g class="l97" opacity="0"><text x="16" y="424"><tspan>             </tspan><tspan opacity="0.6">not met before: 9 failing: sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching,</tspan></text></g>
+<g class="l98" opacity="0"><text x="16" y="443"><tspan>             </tspan><tspan opacity="0.6">expected == 1, msg.applied on mac (event 8)</tspan></text></g>
+<g class="l99" opacity="0"><text x="16" y="462"></text></g>
+<g class="l100" opacity="0"><text x="16" y="481"><tspan fill="#26d7c4" font-weight="bold">bugs</tspan><tspan>  </tspan><tspan opacity="0.6">each put back into the code as it is</tspan></text></g>
+<g class="l101" opacity="0"><text x="16" y="500"></text></g>
+<g class="l102" opacity="0"><text x="16" y="519"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">lag</tspan><tspan>                caught by LINK-02</tspan></text></g>
+<g class="l103" opacity="0"><text x="16" y="538"><tspan>                       </tspan><tspan opacity="0.6">LINK-02 not met: 9 failing: sync seed 1: line 41 `once msg.applied {id: $id}`: 2</tspan></text></g>
+<g class="l104" opacity="0"><text x="16" y="557"><tspan>                       </tspan><tspan opacity="0.6">matching, expected == 1, msg.applied on mac (event 8)</tspan></text></g>
+<g class="l105" opacity="0"><text x="16" y="576"><tspan>  </tspan><tspan fill="#5fd38d">✔</tspan><tspan> </tspan><tspan font-weight="bold">no-error-listener</tspan><tspan>  caught by LINK-01</tspan></text></g>
+<g class="l106" opacity="0"><text x="16" y="595"><tspan>                       </tspan><tspan opacity="0.6">LINK-01 not met: 10 failing: sync seed 1: exited with 1: Error: Connection reset</tspan></text></g>
+<g class="l107" opacity="0"><text x="16" y="614"><tspan>                       </tspan><tspan opacity="0.6">by peer</tspan></text></g>
+<g class="l108" opacity="0"><text x="16" y="633"></text></g>
+<g class="l109" opacity="0"><text x="16" y="652"><tspan fill="#5fd38d" font-weight="bold">✔ proven: </tspan><tspan fill="#5fd38d">every rule met after the change, 1 new rule not met before it, 1 guard held, 2 of 2 bugs</tspan></text></g>
+<g class="l110" opacity="0"><text x="16" y="671"><tspan></tspan><tspan fill="#5fd38d">caught</tspan></text></g>
+<g class="l111" opacity="0"><text x="16" y="690"><tspan opacity="0.6">manifest  linking/.proof/manifest.md</tspan></text></g>
+<g class="l112" opacity="0"><rect x="10" y="711" width="889" height="25" rx="4" fill="#26d7c4" fill-opacity="0.14"/><rect x="10" y="711" width="3" height="25" fill="#26d7c4"/><text class="call" x="22" y="728">→ LINK-02 fails before the fix and holds after; each bug is caught by the rule that claims it.</text></g>
+</svg>

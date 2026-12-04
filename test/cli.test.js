@@ -3,7 +3,7 @@ const test = require('brittle')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
-const { spawnSync } = require('child_process')
+const { spawnSync, execFileSync } = require('child_process')
 const style = require('../lib/style')
 const manifest = require('../lib/manifest')
 
@@ -13,7 +13,7 @@ const ESC = /\x1b\[/
 
 function proof(args, env = {}) {
   const base = Object.assign({}, process.env)
-  for (const k of ['NO_COLOR', 'FORCE_COLOR', 'COLORTERM', 'LINK_BUG']) delete base[k]
+  for (const k of ['NO_COLOR', 'FORCE_COLOR', 'COLORTERM']) delete base[k]
   const r = spawnSync(process.execPath, [BIN, ...args], { env: Object.assign(base, env), encoding: 'utf8' })
   return { code: r.status, stdout: r.stdout, stderr: r.stderr }
 }
@@ -27,9 +27,11 @@ function copyCase(t) {
 
 const COMMANDS = {
   cases: ['--json'],
-  run: ['<case>', '--rule', '--seeds', '--mode', '--rebaseline', '--json'],
+  run: ['<case>', '--rule', '--seeds', '--mode', '--rebaseline', '--at', '--bug', '--bugs', '--json'],
+  prove: ['<case>', '--base', '--strict', '--seeds', '--mode', '--json'],
+  bug: ['add', 'save'],
   check: ['<case|contract.md>', '<trace>', '--rule', '--mode', '--json'],
-  replay: ['<case>', '<scenario>', '<seed>', '--times', '--json'],
+  replay: ['<case>', '<scenario>', '<seed>', '--times', '--at', '--bug', '--json'],
   lint: ['<case|feature|contract.md>', '--json'],
   events: ['<trace>', '--type', '--actor', '--grep', '--limit', '--json'],
   step: ['<trace>', '<n>', '--before', '--after', '--json'],
@@ -107,7 +109,9 @@ test('human output: coloured only when asked, symbols always', (t) => {
   t.ok(/^2 ✔ met · 1 ◉ human · 1 – waived/m.test(piped.stdout))
   t.ok(/^manifest {2}.*manifest\.md$/m.test(piped.stdout))
 
-  const failing = proof(['run', dir, '--seeds', '2'], { LINK_BUG: 'lag' })
+  // the bug put back in this copy itself, so the run is compared with the baseline
+  execFileSync('git', ['apply', 'bugs/lag.patch'], { cwd: dir })
+  const failing = proof(['run', dir, '--seeds', '2'])
   t.is(failing.code, 1)
   t.ok(/✘ LINK-02 {2,}Every message/.test(failing.stdout))
   t.ok(/^ +2 failing: sync seed 1: /m.test(failing.stdout))
@@ -132,7 +136,7 @@ test('lint styles kinds, warnings and errors', (t) => {
   const bad = proof(['lint', dir])
   t.is(bad.code, 1)
   t.ok(/^✘ LINK-04: no proof kind$/m.test(bad.stdout))
-  t.ok(/^✘ 2 errors · 5 warnings$/m.test(bad.stdout))
+  t.ok(/^✘ 2 errors · 7 warnings$/m.test(bad.stdout))
 })
 
 test('check takes many traces, with flags after them', (t) => {

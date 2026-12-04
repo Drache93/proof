@@ -1,6 +1,6 @@
 # Contract: toy-linking@0
 
-A toy phone-to-mac link, with the shape of two bugs a real linking review found. It's here to show the checker catching them. Run it with `LINK_BUG=no-error-listener` or `LINK_BUG=lag` to put a bug back.
+A toy phone-to-mac link ([link.js](link.js)), with the shape of two bugs a real linking review found. It's here to show the checker catching them: `proof run linking --bug lag` puts one back, and `proof prove linking` checks that every bug under [Bugs](#bugs) is caught.
 
 ## Events
 
@@ -19,6 +19,7 @@ A toy phone-to-mac link, with the shape of two bugs a real linking review found.
 
 ### LINK-01: A dropped connection is handled, closed once, and then left alone
 - proof: internals, determinism
+- guard: dropped connections were handled before the restart fix, and still must be
 - scenario: sync
 - seeds: 30
 
@@ -43,3 +44,11 @@ forall msg.sent {id: $id}:
 ### LINK-03: The link feels instant
 - proof: human
 
+## Bugs
+
+The bugs these rules exist to catch. Here they are small patch files, because this example lives inside proof's own repo. In a real repo, name the commit that fixed the bug (`fix <sha>`), or save the patch to the `proof-bugs` branch with `proof bug save` (`ref <name>`), so main never carries them.
+
+| Bug | From | Caught by |
+|---|---|---|
+| lag | bugs/lag.patch | LINK-02 |
+| no-error-listener | bugs/no-error-listener.patch | LINK-01 |

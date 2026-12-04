@@ -80,6 +80,7 @@ forall run.queued {run: $r, device: $d} where device.offline {device: $d}:
 
 - The fence is ```` ```ruby check ```` (or plain ```` ```check ````). GitHub picks the highlighter from the first word, and Ruby's highlighter suits the syntax: `key:` comes out like a symbol, `$var` like a global, and `#` starts a comment. proof only looks for the word `check`.
 - `proof` is one or more of `determinism`, `internals`, `real-run` or `human`. A `human` rule has no check block and appears in the manifest as judgement.
+- `guard: <what it guards>` marks a rule about behaviour that existed before the change and must not break. `proof prove --base` expects a guard to be met before the change as well as after, and every other rule not to be (see [Bugs and variants](#3c-bugs-and-variants)).
 - `check: js <file>` instead of a check block is the escape hatch: a JS function that gets each trace's events and returns `{ result, reason }`. The manifest marks it as custom, because the protections below (no vacuous passes, unproven ordering) can't apply to it.
 - `check: cmd <command>` is for a rule about the repo, not a run: `git diff --quiet origin/main -- spec/local` for "storage doesn't change", or an existing test file. It runs once in the case's `cwd`, needs no scenario, and exit 0 is met. Its output's last lines are the evidence when it fails.
 - `check: paths <event>` with a ```` ```text paths ```` block is path coverage across every run of the rule's scenarios. The code reports each branch it takes as `<event> {point, path}`. Every listed `point/path` must be taken somewhere, and a taken path the list doesn't have fails too, so a new branch can't land unnoticed.
@@ -182,6 +183,63 @@ A feature is a folder with `requirements.md` and one subfolder per part, each a 
 
 **A feature split across repos.** Each repo holds the parts it proves, in a feature folder of the same name: `core` in one repo's `proof/<feature>/`, `app` in another's. The same feature folder name in several case roots is one feature, its parts merged (a part name may appear only once). Its home is the folder holding `requirements.md`, where the feature's manifest is written. To lint or run the whole feature from one repo, name the other with `--with <repo>` (repeatable; a repo's `proof/` folder is found, or give the folder itself). `$PROOF_CASES` (colon-separated) adds roots too, for CI. `-C <dir>` runs any command as if proof was started in `<dir>`, like `git -C`; `--with` paths stay relative to where proof was started. The MCP tools take the same two options as `cwd` and `with`.
 
+## 3c. Bugs and variants
+
+A rule that passes might have passed before the change too, or pass whatever the code does. **Variants** run the same contract against another version of the code, with what must fail stated in advance. It's mutation testing with real, curated bugs.
+
+| Variant | The code | The contract and scenarios | Expected |
+|---|---|---|---|
+| after | as it is | as they are | every rule met |
+| before | the base ref's | as they are now, laid over the old code | the change's new rules not met (fail, crash or can't run); guards met. A rule that isn't a guard and is met before and after "tests nothing this change adds" and is flagged |
+| bug | as it is, with one known bug put back | as they are | the rules that claim to catch it not met. A bug whose rules are all met is **missed** |
+
+### The Bugs table
+
+```markdown
+## Bugs
+
+| Bug | From | Caught by |
+|---|---|---|
+| lost-ack | fix 3e1a9c0b72d4 | SYNC-02 |
+| double-close | ref double-close | CONN-01, app/APP-03 |
+```
+
+- **Bug**: a name (letters, digits, `.`, `_`, `-`), unique in the contract.
+- **Caught by**: rule IDs of the part, or `part/ID` for a rule of another part of the same feature. The bug is caught when at least one of them is not met with it put back (failing, crashing or unable to run); rules that stay met anyway are noted. A part named this way must run in the same repo, since it runs in the same scratch checkout.
+- **From**, where the patch comes from. **Git history is the store**, so main stays small:
+
+| From | Is | Stored |
+|---|---|---|
+| `fix <sha>` | The reverse of the commit that fixed the bug: `git diff <sha> <sha>^`, leaving out the contract's own files (below). The default and the recommendation | Nothing: worked out each time it runs |
+| `ref <name>` | `<name>.patch` on the `proof-bugs` branch, at `<feature>/<part>/<name>.patch` (or `<case>/<name>.patch`), read with `git show`. For a bug that isn't one commit's reverse: made by hand, or a fix whose reverse no longer applies | An orphan branch, off main. `"bugsRef"` in the part's `proof.json` names another branch |
+| `<path>.patch` | A patch file in the repo, relative to the contract | In main: lint warns that it grows main with every bug, and errors above 64 KB. Fit for an example, not a real repo |
+| `wrn <path>.wrn.tar.gz` | A rabbit-warren export | Not supported: lint errors (see the backlog for what wrn would need) |
+
+A `ref` or file patch's paths are relative to the part's `cwd` (normally the repo root), so they apply wherever the repo is checked out. A `fix` is applied from the repo root.
+
+**Results of a bug:** ✅ caught, ❌ missed, ⚠️ **stale** (the patch no longer applies to the code, or the fix's reverse changes nothing outside the contract; neither caught nor missed: refresh it with `proof bug save`), ⛔ **unavailable** (the commit isn't in this clone, or the `proof-bugs` branch or its file isn't here: nothing is fetched, so `git fetch origin proof-bugs:proof-bugs`).
+
+**Squash merges.** A fix commit on a PR branch disappears when the PR is squash-merged. Name the commit on the main line: `proof bug add` warns when the sha isn't reachable from `--base` (or `origin/HEAD`), and lint warns for a sha that isn't, or that this clone doesn't have.
+
+**Lint** (`proof lint`): a bug listed twice, a Caught-by ID that isn't a rule (or is a human rule), a missing patch file, a patch file over 64 KB, a source that isn't one of the above, and a `wrn` source are errors. A patch file in the repo, an unreachable or missing fix commit, and an unavailable `ref` are warnings.
+
+### Writing entries
+
+- `proof bug add <case> <name> --fix <sha> --caught-by ID[,ID] [--base <ref>]` checks the commit and the rules, warns when the fix isn't on the main line or its reverse no longer applies to the code, and appends `| <name> | fix <12-hex sha> | IDs |` to `## Bugs` (making the section if there is none). No file is written.
+- `proof bug save <case> <name> (--from <patch> | --staged | --diff <ref>) [--caught-by ID[,ID]] [--ref <branch>]` writes the patch to the `proof-bugs` branch and adds (or, saving again, replaces) the `ref <name>` row. `--staged` and `--diff <ref>` take the bug as it stands in the code, leaving out the contract's own files. The commit is made with plumbing against a scratch index (`read-tree` of the branch, `hash-object -w`, `update-index --cacheinfo`, `write-tree`, `commit-tree`, `update-ref` with the old value), so the branch is never checked out, and the working tree, the index and HEAD are never touched. Saving the same name again is how a stale bug is refreshed.
+
+### How a variant runs
+
+1. The repo is the one holding the part's `cwd` from `proof.json`. Variants need a git repo with at least one commit.
+2. `git worktree add --detach` makes a scratch checkout under the OS temp folder, with the repo's hooks turned off. For **after** and **bug** it's HEAD, then `git diff HEAD` applied and untracked files (not ignored, outside `.proof/` and `node_modules/`) copied, so it matches what you see. For **before** (`--at <ref>`) it's `<ref>`, then the current **contract's own files** copied over it from the working tree: the contract, `requirements.md`, every `proof.json` up to the repo root, local rule sets, custom checks, patch files, and the scenarios folder. The same list is what a `fix` reverse leaves out.
+3. `node_modules` is linked from the original checkout by symlink: at the root, and in top-level folders one or two levels down that have their own. They're read, never written; the links are removed before the worktree is.
+4. A bug's patch is applied with `git apply`. One that doesn't apply makes the bug stale.
+5. The part's scenarios run there: its `cwd` and scenarios folder point into the worktree, everything else (contract, rule sets, seeds) is the part's own. `check: cmd` rules run in the worktree too.
+6. The manifest and traces go under the original part's `.proof/variants/<name>/` (`bug-<name>`, `at-<ref>`), never compared with the baseline and never becoming it. Replays go under `.proof/variants/<name>/replays/`.
+7. The worktree is always removed (`git worktree remove --force`, then `git worktree prune`), also on Ctrl-C.
+
+**What "before" needs.** The scenarios run against the old code, so a guard's scenarios must work without the feature: a scenario that calls an API the change adds crashes before the change, and its guard reports not met. Give guards scenarios (or steps) that only use what existed, and keep the change's new rules on scenarios of their own where they need new API. A new rule that crashes or can't run before the change counts as not met, which is what's expected of it.
+
 ## 4. Scenarios
 
 A scenario is any command that drives the real code under test and writes a trace. The case's `proof.json` says how to start one:
@@ -222,14 +280,41 @@ The Status column carries an emoji GitHub renders beside the label: ✅ met, ❌
 
 A second run is compared with the first: a rule that was met and now isn't gets called out at the top. That's "turn red to green without turning anything green red".
 
+`proof prove` writes the same manifest with two more sections:
+
+```markdown
+### Before the change (origin/main)
+
+| Rule | Before | After | Verdict |
+| --- | --- | --- | --- |
+| LINK-01 A dropped connection is handled… | ✅ met | ✅ met | ✅ guard: met before and after |
+| LINK-02 Every message is applied exactly once… | ❌ not met | ✅ met | ✅ new: not met before the change: 9 failing: … |
+| LINK-04 … | ✅ met | ✅ met | ⚠️ met before the change too: tests nothing this change adds |
+
+### Bugs it catches
+
+| Bug | From | Result |
+| --- | --- | --- |
+| lag | fix 3e1a9c0b72d4 | ✅ caught by LINK-02 (not met: 9 failing: …) |
+| stuck | ref stuck | ❌ missed: LINK-01 met with the bug put back |
+
+✅ 1 caught, ❌ 1 missed
+```
+
+`manifest.json` gets the same under `prove`: `before`, `bugs`, `ok`, `failures` and `warnings`.
+
 ## 6. Command line and MCP
 
 | Command line | MCP tool | Does |
 |---|---|---|
 | `proof cases` | `proof_cases` | Lists cases and features, and the counts of each one's last run |
 | `proof run <case> [--rule ID,ID] [--seeds n] [--mode strict\|causal] [--rebaseline]` | `proof_run` | Runs scenarios and checks, writes the manifest, returns the summary and every failure with its seed. Exits 1 when a rule is not met or regressed |
+| `proof run <case> --at <ref> \| --bug <name> (repeatable) \| --bugs` | `proof_run` with `at`, `bug`, `bugs` | Runs a variant: the code as of `<ref>` with the current contract, or with a bug from `## Bugs` put back. Prints each variant's rules and, for a bug, caught or missed. Exits 1 when a rule is not met or a bug is stale or unavailable |
+| `proof prove <case\|feature> [--base <ref>] [--strict] [--seeds n] [--mode]` | `proof_prove` | After, before (with `--base`) and every bug, in one manifest. Exits 1 when a rule isn't met after, a rule regressed, a guard isn't met before, or a bug is missed; with `--strict`, also for a rule met before the change and a stale or unavailable bug (otherwise warnings) |
+| `proof bug add <case> <name> --fix <sha> --caught-by ID[,ID] [--base <ref>]` | `proof_bug_add` | Adds a `fix <sha>` row to `## Bugs` |
+| `proof bug save <case> <name> --from <patch> \| --staged \| --diff <ref> [--caught-by] [--ref <branch>]` | `proof_bug_save` | Saves the patch to the `proof-bugs` branch and adds a `ref <name>` row |
 | `proof check <case\|contract.md> <trace...> [--rule ID] [--mode]` | `proof_check` | Checks rules against existing traces, for example from a real run |
-| `proof replay <case> <scenario> <seed> [--times n]` | `proof_replay` | Reruns one seed and returns its trace path and hashes |
+| `proof replay <case> <scenario> <seed> [--times n] [--at <ref> \| --bug <name>]` | `proof_replay` | Reruns one seed and returns its trace path and hashes; with `--at` or `--bug`, in that variant |
 | `proof lint <case\|feature\|contract.md>` | `proof_lint` | Parses a contract and lists its rules, errors and warnings. Exits 1 on an error |
 | `proof step <trace> <n> [--before k --after k]` | `proof_step` | Events around step n. With a `state` reducer declared in the contract, also the state at that step |
 | `proof diff <a> <b> [--causal] [--contract <case>]` | `proof_diff` | The first event where two traces differ, per actor in causal mode. Exits 1 when they differ |
@@ -248,7 +333,8 @@ The parser is [paparam](https://github.com/holepunchto/paparam), proof's only de
 What the MCP instructions tell agents:
 1. When starting work on an issue that has a case: `proof_run` first and keep the manifest as the baseline.
 2. When a rule fails: `proof_replay` the seed, then debug with bugbear. Don't edit the check to make it pass. A wrong rule is a contract amendment for a human to review.
-3. Before opening the PR: `proof_run` again. Paste the manifest, and explain every rule that was met before and isn't now.
+3. When fixing a bug a rule should have caught: add it under `## Bugs` with `proof_bug_add` (the fix's commit on the main line), or `proof_bug_save` for a bug that isn't one commit's reverse. Never commit patch files to main. If no rule catches it, propose one.
+4. Before declaring a PR done: `proof_prove` with `base` set to the branch the PR targets. Paste the manifest, and explain every rule that was met before and isn't now, and every warning.
 
 ## Deliberately left out of v0
 

@@ -65,3 +65,27 @@ test('mcp: initialize, list, run, step and a tool error', async (t) => {
   const unknown = await s.call('tools/call', { name: 'nope', arguments: {} })
   t.is(unknown.error.code, -32602)
 })
+
+test('mcp: run a bug variant, add a bug, prove', async (t) => {
+  const { linkingRepo } = require('./helpers/repo')
+  const repo = linkingRepo(t)
+  const s = session()
+  t.teardown(() => s.close(), { force: true })
+  const init = await s.call('initialize', { protocolVersion: '2025-06-18' })
+  t.ok(/proof_prove/.test(init.result.instructions), 'agents are told to prove before a PR is done')
+  t.ok(/## Bugs/.test(init.result.instructions), 'and to add the bugs they fix')
+  const names = (await s.call('tools/list', {})).result.tools.map((x) => x.name)
+  for (const n of ['proof_prove', 'proof_bug_add', 'proof_bug_save']) t.ok(names.includes(n), n)
+
+  const run = await s.tool('proof_run', { case: 'linking', cwd: repo.root, bug: ['lag'], seeds: 3 })
+  t.is(run.variants[0].verdict.status, 'caught')
+  t.alike(run.variants[0].problems.map((p) => p.id), ['LINK-02'])
+
+  const add = await s.tool('proof_bug_add', { case: 'linking', cwd: repo.root, name: 'late-save', fix: repo.fix, caught_by: ['LINK-02'] })
+  t.is(add.from, `fix ${repo.fix.slice(0, 12)}`)
+
+  const prove = await s.tool('proof_prove', { case: 'linking', cwd: repo.root, base: 'HEAD~1', seeds: 5 })
+  t.is(prove.ok, true, JSON.stringify(prove.failures))
+  t.alike(prove.bugs.map((b) => [b.name, b.status]), [['lag', 'caught'], ['no-error-listener', 'caught'], ['late-save', 'caught']])
+  t.ok(/### Bugs it catches/.test(prove.markdown))
+})

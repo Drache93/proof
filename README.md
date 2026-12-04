@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo-catch.svg" alt="A recorded terminal session: proof lint on a contract, proof run with every rule met, then LINK_BUG=lag puts a bug back and proof run reports LINK-02 not met with the failing seed, check line and event, and calls out the regression from the baseline" width="900">
+  <img src="docs/demo-catch.svg" alt="A recorded terminal session: proof lint on a contract, proof run with every rule met, then proof run --bug lag puts a known bug back in a scratch worktree and reports LINK-02 not met with the failing seed, check line and event, and the bug caught by LINK-02" width="900">
 </p>
 
 ## Why proof
@@ -88,7 +88,7 @@ The **contract** then judges the trace, using rules written and reviewed *before
 
 ### What a trace looks like
 
-Here is a real trace from [the linking example](examples/linking), with `LINK_BUG=lag` putting a bug back: the mac saves what it has applied late, so after a restart it asks for messages it already applied. One event per line (NDJSON); the `at` timestamps are trimmed here:
+Here is a real trace from [the linking example](examples/linking), with its `lag` bug put back (`proof run linking --bug lag`): the mac saves what it has applied late, so after a restart it asks for messages it already applied. One event per line (NDJSON); the `at` timestamps are trimmed here:
 
 ```jsonc
 {"v":1,"seq":0,"actor":"phone","lseq":0,"type":"conn.opened","data":{"conn":1,"peer":"mac"}}
@@ -115,7 +115,7 @@ And what `proof run` reports:
 
 ```text
 ✘ LINK-02  Every message is applied exactly once, even across a restart
-           1 failing: sync seed 1: line 40 `once msg.applied {id: $id}`: 2 matching,
+           9 failing: sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching,
            expected == 1, msg.applied on mac (event 8)
 ```
 
@@ -156,19 +156,62 @@ Here is the manifest from the run above, as GitHub renders it in a PR:
 
 > ## Evidence
 >
-> Contract: toy-linking@0 · proof 0.1.0 · trace v1 · strict order · 10 scenario runs
->
-> **Met in the baseline, not met now:** LINK-02 (not met)
+> Contract: toy-linking@0 · proof 0.1.0 · trace v1 · strict order · 10 scenario runs · variant bug-lag
 >
 > | Rule | Status | Proof |
 > | --- | --- | --- |
 > | LINK-01 A dropped connection is handled, closed once, and then left alone | ✅ met | 10 runs |
-> | LINK-02 Every message is applied exactly once, even across a restart | ❌ not met | 9 failing: sync seed 1: line 40 `once msg.applied {id: $id}`: 2 matching, expected == 1, msg.applied on mac (event 8) |
+> | LINK-02 Every message is applied exactly once, even across a restart | ❌ not met | 9 failing: sync seed 1: line 41 `once msg.applied {id: $id}`: 2 matching, expected == 1, msg.applied on mac (event 8) |
 > | LINK-03 The link feels instant | 👀 human | needs a reviewer |
 >
 > ✅ 1 met, ❌ 1 not met, 👀 1 human
 
-A met rule is evidence from the runs proof made, not a guarantee: it says the rule held on those seeds, in those scenarios.
+A met rule is evidence from the runs proof made, not a guarantee: it says the rule held on those seeds, in those scenarios. A run compared with its baseline also calls out, at the top, every rule that was met then and isn't now.
+
+## Prove the rules have teeth: before, after and real bugs
+
+A rule that passes proves little on its own: it might have passed before the change too, or pass whatever the code does. `proof prove` runs the same contract against other versions of the code and says in advance which rules must fail. It's mutation testing with real, curated bugs.
+
+| Version of the code | What it is | Expected |
+| :-- | :-- | :-- |
+| **after** | the code as it is | every rule met |
+| **before** (`--base <ref>`) | the base ref's code, with the current contract and scenarios | the change's new rules **not** met; its guards (`- guard:`) met. A rule met before and after tests nothing the change adds, and is flagged |
+| **bug** | the current code with one known bug put back | the rules that claim to catch it **not** met. A bug whose rules all stay met is *missed* |
+
+The bugs are listed in the contract, with the rules that must catch them:
+
+```markdown
+## Bugs
+
+| Bug | From | Caught by |
+|---|---|---|
+| lost-ack | fix 3e1a9c0b72d4 | SYNC-02 |
+| double-close | ref double-close | CONN-01, CONN-03 |
+```
+
+**Git history is the store, so main never carries a pile of patches.** `fix <sha>` is the reverse of the commit that fixed the bug, worked out each time it runs (leaving out the contract and scenarios); `proof bug add <case> <name> --fix <sha> --caught-by ID` writes just the row. A bug that isn't one commit's reverse is a patch on the `proof-bugs` branch (`ref <name>`), written by `proof bug save` without ever checking the branch out. A bug whose patch no longer applies is *stale*, not caught or missed: refresh it with `proof bug save`. Name the fix's commit on the main line, since a squash merge drops a branch's commits.
+
+Every variant runs in a scratch `git worktree` under the OS temp folder: the current code (with uncommitted changes) or the base ref with the current contract laid over it, `node_modules` linked from your checkout, and the worktree removed afterwards. Your working tree and index are never touched, and a variant's manifest and traces go under `.proof/variants/<name>/`, apart from the baseline.
+
+<img src="docs/demo-prove.svg" alt="A recorded terminal session: git log shows the fix commit and the commit before it; the contract's Bugs table lists lag and no-error-listener; proof prove linking --base HEAD~1 shows every rule met after, LINK-01 as a guard met before and after, LINK-02 not met before the change, and each bug caught by the rule that claims it" width="900">
+
+`proof prove` writes one manifest with a section for each, ready for the PR:
+
+> ### Before the change (HEAD~1)
+>
+> | Rule | Before | After | Verdict |
+> | --- | --- | --- | --- |
+> | LINK-01 A dropped connection is handled, closed once, and then left alone | ✅ met | ✅ met | ✅ guard: met before and after |
+> | LINK-02 Every message is applied exactly once, even across a restart | ❌ not met | ✅ met | ✅ new: not met before the change |
+>
+> ### Bugs it catches
+>
+> | Bug | From | Result |
+> | --- | --- | --- |
+> | lag | bugs/lag.patch | ✅ caught by LINK-02 |
+> | no-error-listener | bugs/no-error-listener.patch | ✅ caught by LINK-01 |
+
+It exits 1 when a rule isn't met after, a guard isn't met before, or a bug is missed; with `--strict`, also for a rule met before the change and for a stale or unavailable bug. `proof run <case> --bug <name>` (or `--bugs`, or `--at <ref>`) runs one variant on its own, and `proof replay … --bug <name>` replays a seed in it.
 
 ## Tour
 
@@ -178,7 +221,7 @@ Every frame below is recorded from the real CLI by [scripts/demo.js](scripts/dem
 
 The failing seed reproduces: `proof replay` runs it again and counts the distinct traces. `proof events` and `proof step` walk the trace to the event that broke the rule.
 
-<img src="docs/demo-debug.svg" alt="A recorded terminal session: LINK_BUG=lag proof run --rule LINK-02 fails on sync seed 1 at event 8; proof replay linking sync 1 --times 5 gives one distinct hash; proof events --grep m0 shows m0 applied at events 3 and 8; proof step shows the restart and resend around event 8" width="900">
+<img src="docs/demo-debug.svg" alt="A recorded terminal session: proof run --bug lag --rule LINK-02 fails on sync seed 1 at event 8; proof replay linking sync 1 --bug lag --times 5 gives one distinct hash; proof events --grep m0 shows m0 applied at events 3 and 8; proof step shows the restart and resend around event 8" width="900">
 
 ### 📜 Rules and checks: a rule, a trace, no vacuous passes
 
@@ -190,7 +233,7 @@ The failing seed reproduces: `proof replay` runs it again and counts the distinc
 
 `proof cases` lists every case and its last result; `.proof/manifest.md` is what goes in the PR.
 
-<img src="docs/demo-manifest.svg" alt="A recorded terminal session: proof cases shows the linking case with its last run regressed, then the manifest markdown with a status emoji per rule" width="900">
+<img src="docs/demo-manifest.svg" alt="A recorded terminal session: proof cases shows the linking case and its last run, then the manifest markdown with a status emoji per rule, the rules before the change, and the bugs they catch" width="900">
 
 ### 🧭 Every command
 
@@ -207,7 +250,9 @@ claude mcp add proof -- node /path/to/proof/bin.js mcp
 | Tool | Does |
 | :-- | :-- |
 | `proof_lint` | Check a contract before any code: syntax, scenarios, acceptance criteria no rule covers, unused events |
-| `proof_run` | Run the scenarios, check every rule, write the manifest, return each failure with its seed |
+| `proof_run` | Run the scenarios, check every rule, write the manifest, return each failure with its seed; with `at` or `bug`, as a variant |
+| `proof_prove` | After, before and every known bug: show the rules catch what they claim |
+| `proof_bug_add` · `proof_bug_save` | Add a bug to the contract: a fix commit, or a patch on the `proof-bugs` branch |
 | `proof_check` | Check rules against traces you already have |
 | `proof_replay` | Re-run one seed; with `times`, count the distinct traces |
 | `proof_events` · `proof_step` · `proof_diff` | Query a trace, see the events around a step, find where two traces part |
@@ -217,7 +262,7 @@ The server's instructions give the agent a workflow:
 
 1. **Contract first.** The [`proof-contract` skill](skills/proof-contract/SKILL.md) takes a feature or issue to `requirements.md` and a reviewed `contract.md`, linted, before any code. Install it with `ln -s /path/to/proof/skills/proof-contract ~/.claude/skills/`.
 2. **Then code.** `proof_run` before writing code, to save a baseline (for a new feature most rules start not met or can't run), then work until it's green. *Can't run* is not a pass. When a rule fails, `proof_replay` its seed, `proof_step` to the failing event, and find out why with bugbear. Fix the code, not the check: a wrong rule is a contract change for a human to review.
-3. **Then evidence.** `proof_run` again before opening the PR, paste the manifest, and explain every rule that was met before and isn't now.
+3. **Then evidence.** When the agent fixes a bug a rule should have caught, it adds it under `## Bugs` (`proof_bug_add`). Before calling the PR done, `proof_prove` against the branch it targets: every rule met, new rules not met before the change, every bug caught. Paste the manifest, and explain every rule that was met before and isn't now.
 
 ## Rule sets, and features across repos
 
@@ -245,8 +290,9 @@ git clone https://github.com/Drache93/proof && cd proof && npm install
 ln -s "$PWD/bin.js" ~/.local/bin/proof
 
 proof run examples/linking                   # the toy: all met, saved as the baseline
-LINK_BUG=lag proof run examples/linking      # put a bug back: LINK-02 not met, with seed, clause and event
-proof replay examples/linking sync 1 --times 5
+proof run examples/linking --bug lag         # put a known bug back: LINK-02 not met, with seed, clause and event
+proof prove examples/linking                 # every rule met, and every bug in ## Bugs caught
+proof replay examples/linking sync 1 --bug lag --times 5
 ```
 
 In your own repo:
@@ -256,6 +302,8 @@ proof cases                                  # every case and its last result
 proof lint my-feature                        # check a feature before code: AC coverage, rule sets, links, events
 proof run my-feature                         # run every part's scenarios, one manifest
 proof run my-feature/core --rule CORE-02     # one part, one rule
+proof prove my-feature --base origin/main    # before the PR is done: after, before and every known bug
+proof bug add my-feature/core lost-ack --fix 3e1a9c0 --caught-by CORE-02
 proof run my-feature --json                  # machine-readable, never coloured
 proof --help                                 # every command; proof <command> --help for its flags
 ```
@@ -275,8 +323,8 @@ Developing proof itself: `npm test` runs the tests under [brittle](https://githu
 
 ## Docs
 
-- [docs/spec.md](docs/spec.md): the trace format, the check language, rule sets, results, the CLI and MCP
-- [examples/linking](examples/linking): the toy contract and scenario used in every demo; `LINK_BUG=lag` or `LINK_BUG=no-error-listener` puts a bug back
+- [docs/spec.md](docs/spec.md): the trace format, the check language, rule sets, results, bugs and variants, the CLI and MCP
+- [examples/linking](examples/linking): the toy contract and scenario used in every demo; `proof run linking --bug lag` (or `--bug no-error-listener`) puts a bug back
 - [skills/proof-contract](skills/proof-contract/SKILL.md): the skill that writes requirements and a contract before code
 
 ## Status and disclaimer

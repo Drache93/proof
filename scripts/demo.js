@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Records the README's terminal demos (docs/demo-*.svg) as animated SVGs, from proof's real output.
-// No recorder and no dependencies: each demo copies examples/linking to a temporary folder, runs
-// its commands there for real through /bin/sh (with `proof` on the PATH), and replays the coloured
+// No recorder and no dependencies: each demo copies examples/linking to a temporary folder, makes
+// it a git repo (two commits: the code before the fix, then the fix, so variants have a before),
+// runs its commands there for real through /bin/sh (with `proof` on the PATH), and replays the coloured
 // output line by line with CSS keyframes. Each scene has a caption saying what to look for, and
 // may end in a callout. Rerun after a CLI change:
 //
@@ -19,6 +20,9 @@ const DOCS = path.join(ROOT, 'docs')
 // Each demo: a title, an optional hidden setup (commands whose output isn't shown), and scenes.
 // A scene's cmd is exactly what runs; it may be a function of what setup found (ctx).
 // `show` colours a plain file listing; `callout` is shown once the output is out.
+// Seed 1 of the bug variant's one run, kept under the case's .proof/variants/
+const LAG_TRACE = 'linking/.proof/variants/bug-lag/runs/*/sync/1.ndjson'
+
 const DEMOS = {
   catch: {
     title: 'catch a bug',
@@ -27,7 +31,7 @@ const DEMOS = {
         caption: ['A contract is a markdown file of numbered rules, written before the code.', 'proof lint checks it on its own: syntax, scenarios, events no rule uses.'],
         note: 'lint the contract',
         cmd: 'proof lint linking',
-        callout: 'No errors: the warnings are declared events no rule checks yet.'
+        callout: 'No errors. Patch files suit only an example; the other warnings are events no rule checks.'
       },
       {
         caption: ['proof run runs the seeded scenarios and checks every rule against their traces.', 'The first full run is saved as the baseline.'],
@@ -36,10 +40,10 @@ const DEMOS = {
         callout: 'LINK-03 needs a person to judge it, so it stays "human", never "met".'
       },
       {
-        caption: ['LINK_BUG=lag puts a real bug back: the mac saves what it applied late, so a restart', 're-applies a message. Watch LINK-02.'],
+        caption: ['--bug lag puts a real bug back from the contract\'s Bugs table: the mac saves what it applied', 'late, so a restart re-applies a message. It runs in a scratch worktree. Watch LINK-02.'],
         note: 'put a bug back',
-        cmd: 'LINK_BUG=lag proof run linking --seeds 10',
-        callout: 'The failing seed, the check line and the event: replay it with proof replay linking sync 1'
+        cmd: 'proof run linking --bug lag --seeds 10',
+        callout: 'Caught: the failing seed, the check line and the event. Replay it with proof replay --bug lag'
       }
     ]
   },
@@ -53,29 +57,25 @@ const DEMOS = {
       {
         caption: ['The bug is back and LINK-02 fails. Every run is seeded, and its trace is kept:', 'the last line says where.'],
         note: 'just the rule that failed',
-        cmd: 'LINK_BUG=lag proof run linking --rule LINK-02 --seeds 10',
-        // the trace the later scenes read: seed 1 of the run just shown
-        after: (ctx, out) => {
-          ctx.trace = out.replace(/\x1b\[[0-9;]*m/g, '').match(/^traces\s+(\S+)/m)[1] + '/sync/1.ndjson'
-        },
+        cmd: 'proof run linking --bug lag --rule LINK-02 --seeds 10',
         callout: 'Seed 1 fails at event 8. Is it flaky, or does it fail every time?'
       },
       {
         caption: ['proof replay re-runs one seed. With --times it counts the distinct traces it gets:', '1 means the failure reproduces exactly.'],
         note: 'same seed, five times',
-        cmd: 'LINK_BUG=lag proof replay linking sync 1 --times 5',
+        cmd: 'proof replay linking sync 1 --bug lag --times 5',
         callout: 'One distinct hash over five runs: deterministic, so it can be fixed and checked.'
       },
       {
         caption: ['proof events queries a trace by type, actor or regular expression.', 'Everything that happened to message m0:'],
         note: 'what happened to m0',
-        cmd: (ctx) => `proof events ${ctx.trace} --grep m0`,
+        cmd: `proof events ${LAG_TRACE} --grep m0`,
         callout: 'm0 is applied at event 3, resent at 6, and applied again at 8.'
       },
       {
         caption: ['proof step shows the events around the one the failure names.'],
         note: 'the steps around event 8',
-        cmd: (ctx) => `proof step ${ctx.trace} 8 --before 5 --after 1`,
+        cmd: `proof step ${LAG_TRACE} 8 --before 5 --after 1`,
         callout: 'The mac restarted, asked for sync with have: 0 (it saved nothing), so m0 came again.'
       }
     ]
@@ -85,13 +85,13 @@ const DEMOS = {
     title: 'rules and checks',
     setup: (ctx) => {
       fs.copyFileSync(ctx.lastTrace('proof run linking --seeds 1 --json'), path.join(ctx.dir, 'ok-seed-1.ndjson'))
-      fs.copyFileSync(ctx.lastTrace('proof run linking --seeds 1 --json', { LINK_BUG: 'lag' }), path.join(ctx.dir, 'lag-seed-1.ndjson'))
+      fs.copyFileSync(ctx.lastTrace('proof run linking --bug lag --seeds 1 --json'), path.join(ctx.dir, 'lag-seed-1.ndjson'))
     },
     scenes: [
       {
         caption: ['A rule is a heading, a few fields and a check block in a small language over events.', 'This one is from the example contract.'],
         note: 'one rule',
-        cmd: 'sed -n 33,41p linking/contract.md',
+        cmd: 'sed -n 34,42p linking/contract.md',
         show: 'markdown',
         callout: 'forall binds $id to each msg.sent; once wants exactly one msg.applied with that id.'
       },
@@ -114,22 +114,46 @@ const DEMOS = {
     title: 'the evidence',
     layout: 'cases',
     setup: (ctx) => {
-      ctx.sh('proof run linking --seeds 10')
-      ctx.sh('proof run linking --seeds 10', { LINK_BUG: 'lag' })
+      ctx.sh('proof prove linking --base HEAD~1 --seeds 10')
     },
     scenes: [
       {
         caption: ['proof cases lists the cases it finds in ./proof, ./cases and $PROOF_CASES,', 'with each one\'s last result.'],
         note: 'every case and its last run',
         cmd: 'proof cases',
-        callout: 'The last run regressed: a rule met in the baseline is not met now.'
+        callout: 'Two rules met and one for a human, with every scenario written.'
       },
       {
-        caption: ['Every run writes .proof/manifest.md: the evidence a pull request carries.', 'GitHub renders it as a table, with a status emoji per rule.'],
+        caption: ['Every run writes .proof/manifest.md: the evidence a pull request carries. After proof prove it also', 'says what the rules did before the change and which bugs they catch. GitHub renders the tables.'],
         note: 'the manifest for the PR',
         cmd: 'cat cases/linking/.proof/manifest.md',
         show: 'markdown',
-        callout: 'Met, not met with its seed and event, human: each rule says what backs it.'
+        callout: 'Each rule says what backs it; each bug, the rule that caught it.'
+      }
+    ]
+  },
+
+  prove: {
+    title: 'prove the rules have teeth',
+    scenes: [
+      {
+        caption: ['HEAD~1 is the code before the fix: the mac saved what it applied in batches. The fix', 'commit saves each message at once, and adds LINK-02 to the contract.'],
+        note: 'the change',
+        cmd: 'git log --oneline',
+        callout: 'A rule that would have passed before the change proves nothing about it.'
+      },
+      {
+        caption: ['The contract lists the bugs its rules exist to catch. LINK-01 is marked as a guard:', 'behaviour from before the change that must not break.'],
+        note: 'the bugs the rules must catch',
+        cmd: "sed -n '/^## Bugs/,$p' linking/contract.md",
+        show: 'markdown',
+        callout: 'In a real repo a bug is the fix commit (fix <sha>), so main carries no patches.'
+      },
+      {
+        caption: ['proof prove runs the contract three ways, each in a scratch git worktree: the code as it is,', 'the code before the change, and with each bug put back. It says in advance what must fail.'],
+        note: 'after, before, and every bug',
+        cmd: 'proof prove linking --base HEAD~1 --seeds 10',
+        callout: 'LINK-02 fails before the fix and holds after; each bug is caught by the rule that claims it.'
       }
     ]
   },
@@ -138,7 +162,7 @@ const DEMOS = {
     title: 'commands',
     scenes: [
       {
-        caption: ['run and check produce the evidence; replay, events, step, diff and hash dig into traces;', 'mcp serves the same tools to a coding agent.'],
+        caption: ['run, prove and check produce the evidence; bug lists the bugs rules must catch; replay, events,', 'step, diff and hash dig into traces; mcp serves the same tools to a coding agent.'],
         note: 'every command',
         cmd: 'proof --help'
       },
@@ -228,12 +252,17 @@ function parse(text) {
 function markdown(text) {
   const c = (fg, extra) => Object.assign({ fg, bold: false, dim: false }, extra)
   const KW = /\b(forall|where|once|never|until|before|expect|count)\b/
+  let fenced = false
   return text
     .replace(/\n$/, '')
     .split('\n')
     .map((l) => {
+      if (l.startsWith('```')) {
+        fenced = !fenced
+        return [{ text: l, style: c(MUTED) }]
+      }
+      if (!fenced && !/^\s*$/.test(l) && !l.startsWith('#') && !l.startsWith('|') && !l.startsWith('**') && !/^- [\w ]+:/.test(l)) return [{ text: l, style: c(FG) }]
       if (l.startsWith('#')) return [{ text: l, style: c(TEAL, { bold: true }) }]
-      if (l.startsWith('```')) return [{ text: l, style: c(MUTED) }]
       // a table row: pipes and rules dim, the status emoji left as they are
       if (l.startsWith('|')) return l.split(/(\|)/).filter(Boolean).map((x) => ({ text: x, style: c(x === '|' || /^[\s-]+$/.test(x) ? MUTED : FG) }))
       if (l.startsWith('**')) return l.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map((x) => ({ text: x, style: c(x.startsWith('**') ? '#ff6b6b' : FG, { bold: x.startsWith('**') }) }))
@@ -254,27 +283,38 @@ function esc(s) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-// Wrap a line of runs at cols, continuing under its own indent, as proof does on a terminal
+// Wrap a line of runs at cols, at a space where there is one, continuing under its own indent
 function wrap(runs, cols) {
+  const chars = []
+  for (const r of runs) for (const ch of r.text) chars.push({ ch, style: r.style })
   const indent = (runs.map((r) => r.text).join('').match(/^ */)[0].length) % cols
-  const out = [[]]
-  let n = 0
-  for (const r of runs) {
-    let chars = [...r.text]
-    while (chars.length) {
-      if (n === cols) {
-        out.push([{ text: ' '.repeat(indent), style: {} }])
-        n = indent
-        while (chars[0] === ' ') chars.shift()
-        if (!chars.length) break
+  const spans = []
+  let start = 0
+  while (start < chars.length) {
+    const room = spans.length ? cols - indent : cols
+    let end = Math.min(chars.length, start + room)
+    if (end < chars.length) {
+      for (let i = end; i > start + room / 2; i--) {
+        if (chars[i].ch === ' ') {
+          end = i
+          break
+        }
       }
-      const take = chars.slice(0, cols - n)
-      out[out.length - 1].push({ text: take.join(''), style: r.style })
-      n += take.length
-      chars = chars.slice(take.length)
     }
+    spans.push([start, end])
+    start = end
+    while (start < chars.length && chars[start].ch === ' ') start++
   }
-  return out
+  if (!spans.length) return [[]]
+  return spans.map(([a, b], n) => {
+    const line = n ? [{ text: ' '.repeat(indent), style: {} }] : []
+    for (let i = a; i < b; i++) {
+      const last = line[line.length - 1]
+      if (last && last.style === chars[i].style) last.text += chars[i].ch
+      else line.push({ text: chars[i].ch, style: chars[i].style })
+    }
+    return line
+  })
 }
 
 function tspans(runs) {
@@ -289,6 +329,27 @@ function tspans(runs) {
     .join('')
 }
 
+// The copy as a git repo, so variants have code to run: the code before the fix (the mac saved
+// what it applied in batches, and the contract had no LINK-02), then the fix. Fixed names and
+// dates, so the commits are the same every time.
+const GIT_ENV = { GIT_AUTHOR_NAME: 'proof demo', GIT_AUTHOR_EMAIL: 'demo@example.invalid', GIT_COMMITTER_NAME: 'proof demo', GIT_COMMITTER_EMAIL: 'demo@example.invalid', GIT_AUTHOR_DATE: '2026-01-01T12:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T12:00:00Z' }
+
+function history(dir, rel) {
+  const git = (...args) => execFileSync('git', ['-C', dir, '-c', 'core.hooksPath=' + os.devNull, '-c', 'commit.gpgsign=false', ...args], { env: Object.assign({}, process.env, GIT_ENV), stdio: ['ignore', 'pipe', 'pipe'] })
+  const caseDir = path.join(dir, rel)
+  const contract = fs.readFileSync(path.join(caseDir, 'contract.md'), 'utf8')
+  const fixed = fs.readFileSync(path.join(caseDir, 'link.js'), 'utf8')
+  fs.writeFileSync(path.join(dir, '.gitignore'), '.proof/\n')
+  git('init', '-q', '-b', 'main')
+  git('apply', '--directory=' + rel, path.join(rel, 'bugs', 'lag.patch'))
+  fs.writeFileSync(path.join(caseDir, 'contract.md'), contract.replace(/### LINK-02[\s\S]*?(?=### LINK-03)/, ''))
+  git('add', '-A')
+  git('commit', '-q', '-m', 'A toy phone-to-mac link')
+  fs.writeFileSync(path.join(caseDir, 'link.js'), fixed)
+  fs.writeFileSync(path.join(caseDir, 'contract.md'), contract)
+  git('commit', '-q', '-am', 'Save each message as the mac applies it')
+}
+
 function record(demo) {
   const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'proof-demo-')))
   const dir = path.join(tmp, 'work')
@@ -297,13 +358,14 @@ function record(demo) {
   fs.symlinkSync(BIN, path.join(bin, 'proof'))
   const caseDir = demo.layout === 'cases' ? path.join(dir, 'cases', 'linking') : path.join(dir, 'linking')
   fs.cpSync(path.join(ROOT, 'examples', 'linking'), caseDir, { recursive: true, filter: (f) => !f.includes('.proof') })
+  history(dir, path.relative(dir, caseDir))
 
   // Paths in the output point at the temporary copy: show them relative to it
   const scrub = (out) => out.split(dir + path.sep).join('').split(dir).join('.').split(tmp).join('.')
   const ctx = {
     dir,
     sh(cmd, env = {}, { color = false } = {}) {
-      const e = Object.assign({}, process.env, { PATH: bin + path.delimiter + process.env.PATH, NO_COLOR: '' }, env)
+      const e = Object.assign({}, process.env, GIT_ENV, { PATH: bin + path.delimiter + process.env.PATH, NO_COLOR: '' }, env)
       delete e.FORCE_COLOR
       if (color) Object.assign(e, { FORCE_COLOR: '1', COLORTERM: 'truecolor', COLUMNS: String(COLS) })
       else e.NO_COLOR = '1'
@@ -315,7 +377,8 @@ function record(demo) {
     },
     // The first trace of a --json run, as an absolute path
     lastTrace(cmd, env) {
-      return path.join(dir, JSON.parse(ctx.sh(cmd, env)).traces, 'sync', '1.ndjson')
+      const r = JSON.parse(ctx.sh(cmd, env))
+      return path.join(dir, r.variants ? r.variants[0].traces : r.traces, 'sync', '1.ndjson')
     }
   }
 
