@@ -468,6 +468,26 @@ function lint({ args, flags }) {
   process.exitCode = l.errors.length ? 1 : 0
 }
 
+// proof rules <case|feature> [RULE-ID]: each rule set's rules in full, and where each part stands
+function rules({ args, flags }) {
+  const parts = proof.runner.targetParts(args.case)
+  const r = proof.contract.rulesFor(parts, args.rule || null)
+  out(r, flags.json, (v) => {
+    let t = title('rules', s.teal(args.case), `${v.rulesets.length} rule set${v.rulesets.length === 1 ? '' : 's'}`, args.rule)
+    if (!v.rulesets.length) return t + '\n  ' + s.dim("no rule sets: no proof.json from here to the repo root lists any") + '\n'
+    for (const set of v.rulesets) {
+      t += '\n' + s.teal(s.bold(`${set.as} · ${set.name}`)) + '  ' + s.dim(set.source) + '\n'
+      if (set.intro && !args.rule) t += '\n' + set.intro.split('\n').map((l) => '  ' + s.dim(l)).join('\n') + '\n'
+      for (const rule of set.rules) {
+        const where = Object.entries(rule.parts).map(([name, st]) => (parts.length > 1 ? name + ': ' : '') + st)
+        t += '\n  ' + s.bold(`${rule.id}: ${rule.title}`) + (where.length ? '  ' + s.dim(where.join(' · ')) : '') + '\n'
+        t += rule.text.split('\n').slice(1).join('\n').replace(/^\n+/, '').split('\n').map((l) => (l ? '    ' + l : '')).join('\n') + '\n'
+      }
+    }
+    return t
+  })
+}
+
 async function replay({ args, flags }) {
   const times = int(flags.times, 'times', 1)
   const seed = int(args.seed, 'seed')
@@ -645,6 +665,15 @@ const commands = [
     flag('--lane <name>', 'Replay it on this lane (or give the scenario as <scenario>@<lane>)'),
     json(),
     replay
+  ),
+  command(
+    'rules',
+    summary("Print the rule sets a case or feature holds itself to, every rule in full"),
+    description("Reads the rulesets every proof.json from the part up to the repo root lists (local,\nor pinned git sets through the cache; PROOF_OFFLINE=1 fetches nothing), and prints each\nrule's title, fields, body and check, and whether each part inherits, answers or waives it.\nRead a rule here before answering or waiving it: lint shows titles only."),
+    arg('<case>', 'Case name or folder, a part (feature/part), or a feature'),
+    arg('[rule]', 'Only this rule ID'),
+    json(),
+    rules
   ),
   command(
     'lint',

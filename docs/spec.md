@@ -116,6 +116,8 @@ A bare string is short for `{ "from": <string> }`.
 
 **answer.** Every rule in the set is answered by each part: with its own rule of the same ID (its scenarios, routes and specifics), or a waiver with a reason a reviewer can disagree with, `- GLOBAL-03: <reason>`. Lint fails a part that does neither, naming the set. Only the set's IDs and titles are read; its checks are the usual shape to adapt.
 
+**Reading a set.** `proof rules <case|feature> [RULE-ID]` (MCP `proof_rules`) prints every rule of every set a case or feature's parts hold themselves to in full (title, fields, body and check), read through the same loader (git sets through the cache; with `PROOF_OFFLINE=1` nothing is fetched), and where each part stands on each rule: inherited, answered, waived (with the reason) or not answered. Lint shows a set's titles only; read the rule before answering or waiving it.
+
 **Waivers.** The manifest lists each waiver with its reason on every run, partial (`--rule`) or not, titled from the set that defines it. A waiver of an ID no set defines is a lint warning.
 
 **Git sets and the cache.** A pinned set is a partial clone in `${XDG_CACHE_HOME:-~/.cache}/proof/rulesets/<first 16 hex of sha256(url)>`: `git init`, the URL as remote `origin` (marked a promisor with `partialclonefilter blob:none`), then `git fetch --depth 1 --filter=blob:none origin <sha>` unless the commit is already there. That fetches the commit and its trees, never file contents; `git show <sha>:<path>` then fetches just the blob it reads. **Only the files a rule set names are downloaded**, so a rules repo with big data or benchmark folders costs a few kilobytes. With `PROOF_OFFLINE=1` nothing is fetched at all, lazy blob fetches included (`GIT_NO_LAZY_FETCH=1`): a commit or file not in the cache is an error.
@@ -181,9 +183,9 @@ Each rule gets one result per run:
 
 ## 3b. Where contracts live, and features with parts
 
-Contracts live in the repo they prove, under `proof/<feature>/<part>/` (a `contract.md` and a `proof.json` each), with the feature's `requirements.md` in `proof/<feature>/`. A case is a folder with `contract.md`, or its name, looked for in the case roots: `$PROOF_CASES` (colon-separated), then `./proof` and `./cases`.
+Contracts live in the repo they prove, under `proof/<feature>/<part>/` (a `contract.md` and a `proof.json` each), with the feature's `requirements.md` in `proof/<feature>/`. A case is a folder with `contract.md`, or its name, looked for in the case roots: `./proof` and `./cases`, the same two at the root of the repo the working folder is in (so a name works from any folder inside the repo), every `--with` repo, then `$PROOF_CASES` (colon-separated).
 
-A feature is a folder with `requirements.md` and one subfolder per part, each a case. `covers:` is counted across all parts, `relies on: part/ID` must name a real rule, and `proof run <feature>` runs every part and writes one manifest with rules named `part/ID`. A part is addressed as `<feature>/<part>`.
+A feature is a folder with `requirements.md` and one subfolder per part, each a case. `covers:` is counted across all parts, `relies on: part/ID` must name a real rule, and `proof run <feature>` runs every part and writes one manifest with rules named `part/ID`. A part is addressed as `<feature>/<part>`, by every command and MCP tool that takes a case (`run`, `prove`, `ci`, `bug add`, `bug save`, `replay`, `check`, `lint`, `rules`, and `--contract`): they all resolve the argument through one resolver, which takes a path to a case or feature folder (relative to where proof works from), or a name in the case roots (a case, a feature, or `<feature>/<part>`).
 
 **A feature split across repos.** Each repo holds the parts it proves, in a feature folder of the same name: `core` in one repo's `proof/<feature>/`, `app` in another's. The same feature folder name in several case roots is one feature, its parts merged (a part name may appear only once). Its home is the folder holding `requirements.md`, where the feature's manifest is written. To lint or run the whole feature from one repo, name the other with `--with <repo>` (repeatable; a repo's `proof/` folder is found, or give the folder itself). `$PROOF_CASES` (colon-separated) adds roots too, for CI. `-C <dir>` runs any command as if proof was started in `<dir>`, like `git -C`; `--with` paths stay relative to where proof was started. The MCP tools take the same two options as `cwd` and `with`.
 
@@ -497,6 +499,7 @@ A second run is compared with the first: a rule that was met and now isn't gets 
 | `proof bug save <case> <name> --from <patch> \| --staged \| --diff <ref> [--caught-by] [--ref <branch>]` | `proof_bug_save` | Saves the patch to the `proof-bugs` branch and adds a `ref <name>` row |
 | `proof check <case\|contract.md> <trace...> [--rule ID] [--mode]` | `proof_check` | Checks rules against existing traces, for example from a real run |
 | `proof replay <case> <scenario>[@<lane>] <seed> [--times n] [--at <ref> \| --bug <name> \| --lane <name>]` | `proof_replay` | Reruns one seed and returns its trace path and hashes; with `--at` or `--bug`, in that variant; on a lane, with its builds, services and sandbox |
+| `proof rules <case\|feature> [RULE-ID]` | `proof_rules` | Every rule set's rules in full (title, fields, body, check) and where each part stands on each: inherited, answered, waived or not answered (see [Rule sets](#rule-sets)) |
 | `proof lint <case\|feature\|contract.md> [--strict]` | `proof_lint` | Parses a contract and lists its rules, errors and warnings: a gap is a warning, an error with `--strict`. Exits 1 on an error |
 | `proof step <trace> <n> [--before k --after k]` | `proof_step` | Events around step n. With a `state` reducer declared in the contract, also the state at that step |
 | `proof diff <a> <b> [--causal] [--contract <case>]` | `proof_diff` | The first event where two traces differ, per actor in causal mode. Exits 1 when they differ |
@@ -518,7 +521,8 @@ What the MCP instructions tell agents:
 3. A gap (a rule with no check) is not met, and `proof_ci` fails on it. Close it by proposing its check; never mark a rule `human` to move on.
 4. Scenarios and `check: cmd` rules get `PROOF_BASE`: write repo rules against `${PROOF_BASE:-origin/main}`, so a stacked PR is judged against the branch below it.
 5. When fixing a bug a rule should have caught: add it under `## Bugs` with `proof_bug_add` (the fix's commit on the main line), or `proof_bug_save` for a bug that isn't one commit's reverse. Never commit patch files to main. If no rule catches it, propose one.
-6. Before declaring a PR done: `proof_ci`, the green that counts (`proof_prove` is the same for one case without the other lanes), with `base` set to the branch the PR targets. Paste the report, look at every screenshot it lists, and explain every rule that was met before and isn't now, and every warning.
+6. Before answering or waiving a rule set's rule: read it in full with `proof_rules`; lint shows titles only.
+7. Before declaring a PR done: `proof_ci`, the green that counts (`proof_prove` is the same for one case without the other lanes), with `base` set to the branch the PR targets. Paste the report, look at every screenshot it lists, and explain every rule that was met before and isn't now, and every warning.
 
 ## Deliberately left out of v0
 

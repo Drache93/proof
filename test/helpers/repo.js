@@ -33,7 +33,8 @@ function state(root) {
 
 // root/linking is the case. Commit 1 is before the change: the mac saved what it applied
 // late, and the contract had no LINK-02. Commit 2 is the fix, with LINK-02.
-function linkingRepo(t) {
+// at: where the case goes (default linking; proof/feat/desktop makes it a part of feature feat)
+function linkingRepo(t, { at = 'linking' } = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'proof-repo-')))
   t.teardown(() => fs.rmSync(root, { recursive: true, force: true }))
   git(root, 'init', '-q', '-b', 'main')
@@ -41,10 +42,12 @@ function linkingRepo(t) {
   git(root, 'config', 'user.email', 'test@example.invalid')
   git(root, 'config', 'commit.gpgsign', 'false')
   fs.writeFileSync(path.join(root, '.gitignore'), '.proof/\n')
-  const dir = path.join(root, 'linking')
+  const dir = path.join(root, at)
+  fs.mkdirSync(path.dirname(dir), { recursive: true })
   fs.cpSync(EXAMPLE, dir, { recursive: true, filter: (src) => !src.includes('.proof') })
+  if (at.includes('/')) fs.writeFileSync(path.join(path.dirname(dir), 'requirements.md'), '# Requirements\n')
   const contract = fs.readFileSync(path.join(dir, 'contract.md'), 'utf8')
-  git(root, 'apply', '--directory=linking', 'linking/bugs/lag.patch')
+  git(root, 'apply', '--directory=' + at, at + '/bugs/lag.patch')
   fs.writeFileSync(path.join(dir, 'contract.md'), contract.replace(/### LINK-02[\s\S]*?(?=### LINK-03)/, ''))
   git(root, 'add', '-A')
   git(root, 'commit', '-q', '-m', 'A toy phone-to-mac link')

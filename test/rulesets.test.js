@@ -270,3 +270,86 @@ test('a rule on a scenario checks its chaos runs too', (t) => {
   t.is(out.status, 'fail')
   t.is(out.seeds[0].scenario, 'a~chaos')
 })
+
+const FULL = `# Contract: shared@2
+
+Rules every part answers in its own words.
+
+## Rules
+
+### SET-01: Bad input is refused
+
+- proof: determinism
+- scenario: fuzz
+
+Every route refuses input it can't parse, with an error code, and never crashes.
+
+\`\`\`ruby check
+forall api.call {route: $r}:
+  never crash.happened
+\`\`\`
+
+### SET-02: Holds under chaos
+
+- proof: determinism
+- check: chaos
+`
+
+test('proof rules: every rule of a set in full, and where each part stands on it', (t) => {
+  const root = repo(t, {
+    'proof/proof.json': { rulesets: [{ from: 'full.md', as: 'answer' }, 'repo.md'] },
+    'proof/full.md': FULL,
+    'proof/repo.md': REPO,
+    'proof/feat/part/contract.md': own('\n### SET-01: refused\n- proof: human\n', '- SET-02: nothing fails over\n- QC-02: no spec here\n'),
+    'proof/feat/other/contract.md': own()
+  })
+  const parts = [{ name: 'part', dir: path.join(root, 'proof', 'feat', 'part') }, { name: 'other', dir: path.join(root, 'proof', 'feat', 'other') }]
+  const r = require('../lib/contract').rulesFor(parts)
+  t.alike(r.rulesets.map((s) => [s.name, s.as]), [['shared@2', 'answer'], ['repo@1', 'inherit']])
+  const set = r.rulesets[0]
+  t.is(set.intro, 'Rules every part answers in its own words.')
+  const one = set.rules[0]
+  t.is(one.title, 'Bad input is refused')
+  t.alike(one.fields, { proof: 'determinism', scenario: 'fuzz' })
+  t.is(one.body, "Every route refuses input it can't parse, with an error code, and never crashes.")
+  t.is(one.check, 'forall api.call {route: $r}:\n  never crash.happened')
+  t.alike(one.parts, { part: 'answered', other: 'not answered' })
+  t.alike(set.rules[1].fields, { proof: 'determinism', check: 'chaos' })
+  t.alike(set.rules[1].parts, { part: 'waived: nothing fails over', other: 'not answered' })
+  t.alike(r.rulesets[1].rules[1].parts, { part: 'waived: no spec here', other: 'inherited' })
+
+  const only = require('../lib/contract').rulesFor(parts, 'QC-01')
+  t.alike(only.rulesets.map((s) => s.rules.map((x) => x.id)), [['QC-01']])
+  t.exception(() => require('../lib/contract').rulesFor(parts, 'NOPE-01'), /no rule NOPE-01 in the rule sets shared@2, repo@1/)
+
+  // the command line: a feature, and one rule
+  const bin = path.join(__dirname, '..', 'bin.js')
+  const env = Object.assign({}, process.env, { NO_COLOR: '1' })
+  const cli = execFileSync(process.execPath, [bin, '-C', root, 'rules', 'feat', 'SET-01'], { encoding: 'utf8', env })
+  t.ok(cli.includes('SET-01: Bad input is refused'))
+  t.ok(cli.includes('other: not answered'))
+  t.ok(cli.includes('    Every route refuses input'))
+  t.ok(cli.includes('    forall api.call {route: $r}:'))
+  const json = JSON.parse(execFileSync(process.execPath, [bin, '-C', root, 'rules', 'feat/part', '--json'], { encoding: 'utf8', env }))
+  t.is(json.rulesets[0].rules[0].parts.part, 'answered')
+})
+
+test('proof rules reads a git set through the cache, and offline from it', (t) => {
+  const { url, sha } = gitRepo(t)
+  const cache = tmpdir(t, 'proof-cache-')
+  const root = repo(t, {
+    'proof/proof.json': { rulesets: [{ from: url, ref: sha, path: 'p2p.md', as: 'answer' }] },
+    'proof/feat/part/contract.md': own('', '- SET-01: none\n')
+  })
+  const parts = [{ name: 'part', dir: path.join(root, 'proof', 'feat', 'part') }]
+  const { rulesFor } = require('../lib/contract')
+  withEnv({ XDG_CACHE_HOME: cache, PROOF_OFFLINE: undefined }, () => {
+    t.alike(rulesFor(parts).rulesets[0].rules.map((r) => [r.id, r.parts.part]), [['SET-01', 'waived: none'], ['SET-02', 'not answered']])
+  })
+  withEnv({ XDG_CACHE_HOME: cache, PROOF_OFFLINE: '1' }, () => {
+    t.is(rulesFor(parts).rulesets[0].name, 'shared@1')
+  })
+  withEnv({ XDG_CACHE_HOME: tmpdir(t, 'proof-cache-'), PROOF_OFFLINE: '1' }, () => {
+    t.exception(() => rulesFor(parts), /isn't cached and PROOF_OFFLINE=1/)
+  })
+})

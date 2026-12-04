@@ -1,6 +1,7 @@
 const lang = require('./lib/lang')
 const { evaluate } = require('./lib/evaluate')
-const { parseContract, loadContract, lintContract } = require('./lib/contract')
+const contract = require('./lib/contract')
+const { parseContract, loadContract, lintContract } = contract
 const { checkRule } = require('./lib/check')
 const traces = require('./lib/traces')
 const runner = require('./lib/runner')
@@ -18,4 +19,4 @@ function check(source, events, opts) {
   return evaluate(typeof source === 'string' ? lang.parse(source) : source, events, opts)
 }
 
-module.exports = { lang, check, evaluate, parseContract, loadContract, lintContract, checkRule, traces, runner, manifest, feature, variant, bugs, config, lanes, ci, modules }
+module.exports = { lang, check, evaluate, parseContract, loadContract, lintContract, checkRule, traces, runner, manifest, feature, variant, bugs, config, lanes, ci, modules, contract }
