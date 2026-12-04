@@ -175,6 +175,8 @@ proof lint <feature>                 # from the repo; add --with <other-repo> fo
 proof run <feature>                  # the baseline: expect can't-run for unwritten scenarios
 ```
 
+**Workspace packages and worktrees.** A scenario that imports a workspace package (`node_modules/<name>` linked to `packages/<name>`) runs whatever checkout that link resolves into. proof's own scratch checkouts (before, bugs, builds) point those links into themselves; but if you work in a git worktree whose `node_modules` is linked from the main checkout, your plain runs import the main checkout's packages. `proof lint` and `proof run` warn about it, naming the package: install in the worktree (or link the packages to its own folders) before trusting a run.
+
 Once the code is written, `proof ci --base origin/main` is the check before the PR is done: lint, every rule met on every lane, the new rules not met before the change, the guards met, every bug caught (`proof prove <feature> --base origin/main` is the same for one feature without the other lanes).
 
 `lint` must show no errors: every AC covered, every answer-set rule answered or waived, every check parses, every event declared, every check has a scenario. Warnings for blocked rules are expected until the open questions are answered.

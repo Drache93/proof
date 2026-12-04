@@ -151,6 +151,7 @@ async function run({ args, flags }) {
         t += ruleTable(p.manifest.rules, { contract: p.manifest.contract })
       }
       t += '\n' + regressions(v.manifest.regressed) + s.counts(v.manifest.counts) + '\n'
+      for (const w of v.warnings || []) t += s.yellow('! ' + w) + '\n'
       t += s.dim(`manifest  ${v.files.md}`) + '\n'
       for (const p of v.manifest.parts) t += s.dim(`traces    ${p.part}: ${p.traces}`) + '\n'
       return t
@@ -188,6 +189,7 @@ async function run({ args, flags }) {
       '\n' +
       (m.shots && m.shots.length ? s.dim(`shots     ${m.shots.length}: ${path.dirname(path.dirname(path.dirname(m.shots[0].file)))}`) + '\n' : '') +
       (v.pinned && v.pinned.length ? s.yellow(`! pinned ${v.pinned.length} failing fresh seed${v.pinned.length === 1 ? '' : 's'} in pinned-seeds.json: commit it`) + '\n' : '') +
+      (v.warnings || []).map((w) => s.yellow('! ' + w) + '\n').join('') +
       (elsewhere.length ? s.dim(`other lanes: ${elsewhere.join(', ')} (proof run --lane <name>, or proof ci)`) + '\n' : '') +
       (v.baselined ? s.teal('Saved as the baseline.') + '\n' : '')
     )
