@@ -200,3 +200,38 @@ test('mcp: proof_pr returns the markdown and never updates a PR', async (t) => {
   t.is(out.ok, true)
   t.is(out.stale, null)
 })
+
+test('story: a why that stopped several rules before the change is said once, and each rule points to it', (t) => {
+  const plain = { columns: 120, bold: (x) => x, dim: (x) => x, red: (x) => x, green: (x) => x, yellow: (x) => x, grey: (x) => x, teal: (x) => x, status: () => '✔', counts: () => '' }
+  const T = require('../lib/term').term(plain)
+  const rule = (id) => ({ id, title: id + ' title', status: 'pass', runs: 1, scenarios: ['a'] })
+  const why = 'SyntaxError: Export named x not found'
+  const report = {
+    targets: ['f'],
+    stages: [
+      { kind: 'after', targets: [{ target: 'f', runs: [{ label: null, manifest: { contract: 'f@0', rules: [rule('R-01'), rule('R-02'), rule('R-03')] } }] }] },
+      { kind: 'lane', name: 'e2e', targets: [{ target: 'f', runs: [{ label: null, manifest: { contract: 'f@0', rules: [rule('R-01')] } }] }] },
+      {
+        kind: 'before',
+        targets: [{
+          target: 'f',
+          before: {
+            ref: 'main',
+            rules: [
+              { id: 'R-01', verdict: 'new', before: 'fail', evidence: `1 failing: a seed 1: ${why}` },
+              { id: 'R-01', lane: 'e2e', verdict: 'new', before: 'fail', evidence: '1 failing: b@e2e seed 1: no row for B' },
+              { id: 'R-02', verdict: 'new', before: 'fail', evidence: `1 failing: c seed 2: ${why}` },
+              { id: 'R-03', verdict: 'new', before: 'fail', evidence: '1 failing: a seed 1: only this one' }
+            ]
+          }
+        }]
+      }
+    ]
+  }
+  const out = T.story(report)
+  t.is(out.split(why).length - 1, 1, 'the shared why once')
+  t.ok(out.includes('before the change, at main: what stopped more than one rule\n  ①  ' + why))
+  t.ok(/R-01[^\n]*\n(?:.*\n)*?\s+before\s+not met · after: ① in a; e2e: b seed 1: no row for B\n/.test(out), out)
+  t.ok(/before\s+not met · ① in c\n/.test(out))
+  t.ok(/before\s+not met · a seed 1: only this one\n/.test(out), 'a why only one rule had stays with it')
+})
