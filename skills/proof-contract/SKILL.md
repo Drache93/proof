@@ -1,0 +1,137 @@
+---
+name: proof-contract
+description: Write the requirements and the executable contract for a feature before any code, for the proof tool. Use when the user gives a feature, issue or acceptance criteria and wants a contract, a test case, rules, or "proof" for it; when starting work on an issue that has no case yet; or when asked to turn requirements into checks. Produces proof/<feature>/requirements.md and a contract.md per part, in the repo the feature lives in, linted with proof. It does not write the feature's code or its scenarios.
+---
+
+# Writing requirements and a contract
+
+A contract is the feature's design, written as numbered rules that a machine can check. It's written and reviewed **before any code**, by an agent that won't write the code. Its whole value is that it's the hardest thing to argue with later, so it has to be precise, honest about what's unknown, and impossible to pass by accident.
+
+Output goes **in the repo the feature lives in**, never in proof's own repo (proof ships no project data). Each part of a feature is a folder under `proof/<feature>/`:
+
+```
+proof/proof.json                     the repo's rule sets (already there, or ask before adding one)
+proof/<feature>/requirements.md      what was asked, verbatim, plus acceptance criteria
+proof/<feature>/<part>/contract.md   facts, open questions, actors, events, rules, scenarios
+proof/<feature>/<part>/proof.json    how to run the scenarios: command, cwd, scenarios, timeout
+```
+
+A feature that spans repos (an app and its core library, say) is split into **parts**, one per repo. Each repo holds its own part under a feature folder of the same name, and `requirements.md` lives in one of them (the feature's home, usually the consuming app's):
+
+```
+app-repo/proof/<feature>/requirements.md       shared: the ACs, decisions, product-rule changes
+app-repo/proof/<feature>/app/contract.md       proving only what the app owns
+core-repo/proof/<feature>/core/contract.md     proving only what core owns
+```
+
+proof finds cases in `$PROOF_CASES` (colon-separated), `./proof` and `./cases`; the same feature folder in several roots is one feature. To lint or run a split feature, list both repos' `proof/` folders: `PROOF_CASES=<app-repo>/proof:<core-repo>/proof proof lint <feature>`.
+
+Split by **who owns the behaviour**, not by where it's visible: the picker is the app's, the stored choice is wherever it's stored today, routing is core's. Each part only proves its side of the boundary. A rule that depends on another part says `- relies on: core/CORE-04`, and the app's scenarios fake the other side by emitting the events that part guarantees. `proof lint <feature>` checks coverage across all parts and that every `relies on` exists. Use parts as soon as a feature touches two repos; one contract covering both can't be run by either repo's tests.
+
+Read proof's `docs/spec.md` (the check language, rule sets and results) and look at an existing feature under some repo's `proof/` as a worked example before starting, if there is one. Say which part an end-to-end test belongs to (the consuming app's) and what it needs built.
+
+## 1. Requirements
+
+- **Copy what the user gave verbatim** into `requirements.md` under a dated note saying so. Never tidy, reinterpret or fill gaps in it: the contract is where interpretation happens, visibly.
+- **Acceptance criteria are written `**AC1:** ...`**, one per line, because `proof lint` reads them to check coverage. If the user gave none, draft them in a separate section, "Proposed acceptance criteria", and say they need confirming.
+- **Point out behaviour in the text that no AC covers.** It's common (a description says what happens while a device is offline, but no AC does). Ask whether to add an AC; meanwhile the contract still gets rules for it.
+
+## 2. Facts: read the code first
+
+**First, check whether the feature already exists.** Search every repo it touches for the feature's names and for product docs with rule IDs (rules like CHAT-28 in a `docs/product/` folder). A request is often a change to a shipped feature. Then the requirement is an amendment: list "What changes in <RULE>" in `requirements.md`, quoting each sentence and what it becomes, for a human to approve, and write rules for the change plus guards for what must not break.
+
+
+Before writing a rule, find out what exists. Delegate a read-only survey for anything bigger than a few files. Write the findings at the top of the contract as **What exists today**, with `file:line` references:
+
+- the entry points the feature goes through, and what already does part of it
+- what's replicated and what's device-local, and where state lives
+- existing errors and behaviour the feature would change
+- the repo's own invariants (its CLAUDE.md: stable API, storage formats, review gates)
+- test helpers for multiple devices, faults, restarts and clocks
+
+**Conflicts between the requirement and the code are the most valuable output of the whole exercise.** "The requirement says Auto runs where the chat is open; today a phone hands off" is a design decision caught before a line is written. Never resolve one by guessing.
+
+## 3. Open questions
+
+A numbered list of decisions that belong to a human: a conflict with existing behaviour, a stable-API change, a new replicated op, an ambiguous phrase ("approvals stay on the device": the policy, or the prompt?). For each, say what depends on it.
+
+Rules that depend on an answer get `- blocked on: open question N` (can't be decided at all yet) or `- assumes: open question N` (written for the likeliest answer). Never silently pick an answer.
+
+## 4. Actors and events
+
+**Actors** are the logical devices or processes in a scenario: `phone`, `laptop`, `stranger`. Always include the adversarial ones: someone else's device, a third device, a device that restarts. `sim` is reserved for the scenario runner.
+
+**Events are API.** They're permanent instrumentation the code will emit, and naming them is the real design work. A table: event, who emits it, data fields, when.
+
+- Named `area.verb`, past tense: `run.started`, `send.routed`, `device.offline`.
+- Emitted where the thing actually happens, by the device it happens on. "Inference stays on the agent's device" is only checkable if `inference.round` is emitted by whichever device runs it.
+- Carry the ids rules need to join on (`run`, `chat`, `conn`) and the decision taken (`runner`, `waiting`), not whole objects.
+- Mark fields that change between identical runs `(volatile)`: keys, random ids that aren't seeded.
+- Faults and what a scenario reads back through the public API are `sim` events: `fault.offline`, `fault.restart`, `picker.row`. They're the ground truth app events are checked against.
+- Every event a rule uses must be in the table; `proof lint` refuses anything else.
+
+## 5. Rules
+
+One `###` heading per rule: `### AREA-NN: one-line statement`, then fields, then the check.
+
+````markdown
+### JOB-11: A waiting run starts on its device once that device is back, and only then
+- proof: internals, determinism
+- covers: AC3
+- scenario: pick-offline-wait
+- seeds: 50
+
+```ruby check
+forall send.routed {run: $r, runner: $d, waiting: true}:
+  never run.started {run: $r} until fault.online {device: $d}
+  once run.started {run: $r} on $d
+```
+````
+
+Fields:
+- `proof`: `determinism` (seeded runs replay), `internals` (the trace shows the right steps in the right order), `real-run` (holds on real devices), `human` (judgement; no check).
+- `covers`: the ACs this rule proves. Every AC needs at least one rule.
+- `scenario`: one or more names, or `every scenario` for invariants.
+- `seeds`: more for anything racy (30–50), fewer for plain behaviour (1–20).
+- `blocked on` / `assumes`: see open questions.
+- `relies on`: rules in this part (`ID`) or another part (`part/ID`) whose guarantee this rule builds on.
+
+How to write good ones:
+- **Invariants beat cases.** "A run is started by at most one device", over every scenario, catches races nobody wrote down. Write them for every feature: at most once, exactly once, never by a stranger, never before X.
+- **Anchor on what the scenario did, not on what the code reports.** `forall api.send {message: $m, wait: true} where fault.offline {device: $d}: once run.started {message: $m} on $d` fails today if the feature is missing. `forall send.routed {waiting: true}: ...` never matches, so it reports "can't run" and hides the gap. Record every action a scenario takes as a `sim` event (`api.send`, `api.retarget`, `api.refused` with the error code) and anchor on those.
+- **One behaviour per rule**, so a failure names one thing. Split rather than stacking clauses that test different behaviours.
+- **A `never` needs a positive control.** A `never` on an event a correct build never emits reports can't run, because the event was never seen. Add a step where the event must happen, so its absence elsewhere counts.
+- **Anchor "while X" on the scenario's own action** (`api.switch`, `target: offline`), not on a fault that may happen at any time.
+- **Every rule must be able to fail.** For each, write down (to yourself) the bug that would break it. If none comes to mind, the rule is decoration.
+- **Cover the hostile paths**: offline at the moment of the action, restart mid-way, the old device coming back after a switch, a stranger trying it, two devices racing, a message during a run.
+- **Rule sets**: read the repo's `proof/proof.json` and every set it lists (`proof lint` on a part shows them). An `answer` set's rules are each answered by every part with its own version (same ID, its routes, options and decision points), or waived under `## Waivers` with a real reason a reviewer can disagree with. Don't waive fuzz, chaos or option coverage on a part that adds a route or option. An `inherit` set's rules (the repo's own, like "lint passes") join every part as they are: don't copy or redefine them; waive one only with a reason.
+- **Layer rules**: include the rules of the layers the change touches (stable API, storage format) as their own IDs. Read the repo's own rules and decision records first. A rule about the repo rather than a run ("`spec/local` doesn't change", "the generated spec is clean", "cross-version decode passes") is `check: cmd <command>`, using the repo's own commands and tests. A rule that needs a reading of the design is `human`. Agreement between replicas is a `view.settled` rule over every scenario.
+- UI-only behaviour is `human`, with an `applies:` line saying where it lives. Don't pretend a core trace proves a layout.
+
+Check language cheat sheet (full grammar in `docs/spec.md`):
+
+| Write | Means |
+|---|---|
+| `expect P` / `once P` / `never P` | at least once / exactly once / not at all |
+| `never P until Q` | no P before the first Q |
+| `P before Q` | every Q has an earlier P with the same bindings |
+| `count P <= n` | how many |
+| `forall P [where Q]:` + indented clauses | for every P (with an earlier Q), check what comes after it |
+| `type {field: $var, field: value, field: _} on actor` | a pattern; `$var` binds, `_` is any, `!` negates, `*` is any type |
+
+Use the ```` ```ruby check ```` fence so GitHub highlights it.
+
+## 6. Scenarios
+
+A table: scenario name, the devices in it, and **what the seed decides** (timing of the fault, which device sends first, whether the old device comes back). The scenarios themselves are written later, next to the code they drive, by the test agent. The contract only names them. Note which test helpers they build on.
+
+## 7. Check it
+
+```sh
+proof lint <feature>                 # from the repo, or with $PROOF_CASES for a split feature
+proof run <feature>                  # the baseline: expect can't-run for unwritten scenarios
+```
+
+`lint` must show no errors: every AC covered, every answer-set rule answered or waived, every check parses, every event declared, every check has a scenario. Warnings for blocked rules are expected until the open questions are answered.
+
+Then stop and hand the contract to the user for review: the open questions first, then the rules. Don't start scenarios or code in the same pass. A rule that turns out to be wrong later is changed by amending the contract with review, never by editing a check to make it pass.

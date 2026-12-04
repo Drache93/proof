@@ -1,0 +1,29 @@
+{
+  "name": "proof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Executable contracts: run a feature's rules against traces and produce an evidence manifest",
+  "author": "Dominic Cassidy",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drache93/proof.git"
+  },
+  "main": "index.js",
+  "bin": {
+    "proof": "bin.js"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./trace": "./trace.js",
+    "./rng": "./rng.js",
+    "./scenario": "./scenario.js",
+    "./package": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "paparam": "1.15.0"
+  },
+  "license": "Apache-2.0"
+}
