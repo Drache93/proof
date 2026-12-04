@@ -44,8 +44,8 @@ test('pr --evidence: the card goes on its own branch, pushed only with --yes; th
   let r = proof(repo.root, from)
   t.is(r.code, 0, r.stderr)
   const sha = head.slice(0, 12)
-  t.ok(r.stdout.startsWith(`<!-- proof:start -->\n<a href="https://github.com/acme/app/blob/proof-evidence/${sha}/proof.svg?raw=true"><img src=`), 'the card first')
-  t.ok(r.stdout.includes("<details><summary>proof's output, as text</summary>"))
+  t.ok(r.stdout.startsWith('<!-- proof:start -->\n```diff\n'), 'the text first: it reads everywhere')
+  t.ok(r.stdout.includes(`<details><summary>proof's output, as an image</summary>\n\n<a href="https://github.com/acme/app/blob/proof-evidence/${sha}/proof.svg?raw=true"><img src=`), 'the card folded under it')
   t.is(spawnSync('git', ['-C', remote, 'branch', '--list', 'proof-evidence'], { encoding: 'utf8' }).stdout.trim(), '', 'nothing pushed without --yes')
   // --yes goes with --update; a fake gh takes the body
   const tools = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-gh-'))
@@ -62,7 +62,7 @@ test('pr --evidence: the card goes on its own branch, pushed only with --yes; th
   t.alike(files, [`${sha}/proof.svg`])
   const svg = spawnSync('git', ['-C', remote, 'show', `proof-evidence:${sha}/proof.svg`], { encoding: 'utf8' }).stdout
   t.ok(svg.includes('proof ci') && svg.includes('green'), 'the output, drawn')
-  t.ok(fs.readFileSync(state, 'utf8').startsWith('<!-- proof:start -->\n<a href='), 'the block at the top of the body')
+  t.ok(fs.readFileSync(state, 'utf8').startsWith('<!-- proof:start -->\n```diff\n'), 'the block at the top of the body')
   t.ok(fs.readFileSync(state, 'utf8').endsWith('<!-- proof:end -->\n\nWhy: a fix.\n'), 'the rest kept under it')
   t.is(repo.git('rev-parse', 'HEAD').trim(), head, 'HEAD untouched')
   t.is(repo.git('status', '--porcelain'), status, 'the checkout untouched')

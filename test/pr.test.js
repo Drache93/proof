@@ -235,3 +235,19 @@ test('story: a why that stopped several rules before the change is said once, an
   t.ok(/before\s+not met · ① in c\n/.test(out))
   t.ok(/before\s+not met · a seed 1: only this one\n/.test(out), 'a why only one rule had stays with it')
 })
+
+test('the text block: met lines green, not met red, before the change too; wrapped lines keep their colour', (t) => {
+  const { diffBlock } = require('../lib/pr')
+  const text = [
+    '  ✔ APP-02  The picker lists every device',
+    '            now     ✔ met · scenario picker-rows · 3 runs',
+    '            before  ✘ not met · ① in picker-rows; e2e: B\'s row',
+    '                    can\'t be picked',
+    '            shots   none · no picture',
+    '  ✔ QA-03   Commits read as a person\'s',
+    '            before  ✔ met · a standing rule, held on every change',
+    '  ①  SyntaxError: Export named x not found'
+  ].join('\n')
+  const lines = diffBlock(text).slice(1, -1).map((l) => l.slice(0, 2))
+  t.alike(lines, ['+ ', '+ ', '- ', '- ', '  ', '+ ', '+ ', '- '])
+})
