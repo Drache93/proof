@@ -123,6 +123,18 @@ test('a run over the slow budget is named, slowest first; under it, nothing', as
   t.absent((await runner.run(dir, { seeds: 2, rules: ['LINK-02'] })).manifest.slow)
 })
 
+test('a check: cmd has its own time limit, apart from a scenario run, and says it timed out', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-cmd-'))
+  t.teardown(() => fs.rmSync(root, { recursive: true, force: true }))
+  fs.writeFileSync(path.join(root, 'contract.md'), '# Contract: cmd@0\n\n## Rules\n\n### CMD-01: slow suite\n\n- proof: determinism\n- check: cmd `sleep 1`\n')
+  fs.writeFileSync(path.join(root, 'proof.json'), JSON.stringify({ timeout: 100 }))
+  t.is((await runner.run(root, {})).manifest.rules[0].status, 'pass', 'a scenario timeout of 100 ms leaves a 1 s check alone')
+  fs.writeFileSync(path.join(root, 'proof.json'), JSON.stringify({ checkTimeout: 200 }))
+  const r = await runner.run(root, {})
+  t.is(r.manifest.rules[0].status, 'fail')
+  t.ok(/`sleep 1` timed out after 200 ms/.test(r.manifest.rules[0].failures[0].reason), r.manifest.rules[0].failures[0].reason)
+})
+
 test('a scenario in any runtime writes NDJSON to PROOF_TRACE; {scenarios} finds it whatever the cwd', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-sh-'))
   t.teardown(() => fs.rmSync(root, { recursive: true, force: true }))
