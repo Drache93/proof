@@ -111,6 +111,18 @@ test('a scenario whose trace stops growing is stuck: stopped long before its tim
   t.ok(/timed out after 1500 ms/.test(off.manifest.rules[0].failures[0].reason), off.manifest.rules[0].failures[0].reason)
 })
 
+test('a run over the slow budget is named, slowest first; under it, nothing', async (t) => {
+  const dir = copyCase(t)
+  fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify({ command: 'node scenarios/{scenario}.js', slow: 1 }))
+  const r = await runner.run(dir, { seeds: 2, rules: ['LINK-02'] })
+  t.is(r.manifest.slow.budget, 1)
+  t.is(r.manifest.slow.runs.length, 2)
+  t.ok(r.manifest.slow.runs[0].ms >= r.manifest.slow.runs[1].ms)
+  t.is(r.manifest.slow.runs[0].scenario, 'sync')
+  fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify({ command: 'node scenarios/{scenario}.js' }))
+  t.absent((await runner.run(dir, { seeds: 2, rules: ['LINK-02'] })).manifest.slow)
+})
+
 test('a scenario in any runtime writes NDJSON to PROOF_TRACE; {scenarios} finds it whatever the cwd', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-sh-'))
   t.teardown(() => fs.rmSync(root, { recursive: true, force: true }))
