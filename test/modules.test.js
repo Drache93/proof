@@ -89,7 +89,10 @@ test('a scratch checkout gets its own node_modules: workspace packages point int
   t.is(fs.realpathSync(path.join(nm, 'core')), path.join(w.dir, 'packages', 'core'), 'core resolves inside the scratch checkout')
   t.is(fs.realpathSync(path.join(nm, '@app', 'ui')), path.join(w.dir, 'packages', 'ui'), 'so does a scoped workspace package')
   t.is(fs.readFileSync(path.join(nm, 'core', 'index.js'), 'utf8'), "module.exports = 'v1'\n", "and it is that commit's code")
-  t.is(fs.realpathSync(path.join(nm, 'left')), path.join(root, 'node_modules', 'left'), 'an installed package is the original, linked')
+  // cloned where the filesystem can (inside the checkout, the same files), else linked
+  const left = fs.realpathSync(path.join(nm, 'left'))
+  const original = path.join(root, 'node_modules', 'left')
+  t.ok(left === original || (left.startsWith(w.dir) && fs.readFileSync(path.join(left, 'package.json'), 'utf8') === fs.readFileSync(path.join(original, 'package.json'), 'utf8')), 'an installed package is the original: cloned, or linked')
   t.is(fs.realpathSync(path.join(nm, '.bin', 'core-cli')), path.join(w.dir, 'packages', 'core', 'cli.js'), '.bin reaches the checkout too')
   variant.remove(w)
   removed = true
