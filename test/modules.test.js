@@ -92,7 +92,7 @@ test('a scratch checkout gets its own node_modules: workspace packages point int
   // cloned where the filesystem can (inside the checkout, the same files), else linked
   const left = fs.realpathSync(path.join(nm, 'left'))
   const original = path.join(root, 'node_modules', 'left')
-  t.ok(left === original || (left.startsWith(w.dir) && fs.readFileSync(path.join(left, 'package.json'), 'utf8') === fs.readFileSync(path.join(original, 'package.json'), 'utf8')), 'an installed package is the original: cloned, or linked')
+  t.ok(left === original || (left.startsWith(w.dir) && fs.readFileSync(path.join(left, 'index.js'), 'utf8') === fs.readFileSync(path.join(original, 'index.js'), 'utf8')), 'an installed package is the original: cloned, or linked')
   t.is(fs.realpathSync(path.join(nm, '.bin', 'core-cli')), path.join(w.dir, 'packages', 'core', 'cli.js'), '.bin reaches the checkout too')
   variant.remove(w)
   removed = true
