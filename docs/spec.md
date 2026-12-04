@@ -126,7 +126,7 @@ A bare string is short for `{ "from": <string> }`.
 
 **A folder as a set.** `path` (or a local `from`) may name a folder: the set is then every `*.md` file directly in it, sorted by name, read as one set. Its files' rules join one set, and an ID defined in two of them is an error. Only the folder's listing and its `.md` files are fetched.
 
-- `scenario` names a script in the case's `scenarios/` folder. `seeds` says how many seeded runs to check, and the default is 1.
+- `scenario` names a script in the case's `scenarios/` folder. `seeds` says how many seeded runs to check, and the default is 1. Seeds only matter when the scenario's choices come from `PROOF_SEED`: a scenario that uses no seed (deterministic, or driven by a fixed fixture) gets `seeds: 1`, since every further seed is the same run again.
 
 ### Check language
 
@@ -437,10 +437,27 @@ A scenario is any command that drives the real code under test and writes a trac
 }
 ```
 
-- The runner starts the command once per seed, with `PROOF_SCENARIO`, `PROOF_SEED`, `PROOF_TRACE` (the file to write) and, when known, `PROOF_BASE` (the ref the run compares against; see `check: cmd`) in the environment, and `{scenario}`, `{seed}` and `{trace}` replaced in the command. A scenario that exits non-zero or times out fails every rule that uses it, with its last error line as the evidence.
+- **Where paths are relative to.** `scenarios` and `cwd` are relative to the folder of the `proof.json` that holds them. The command runs **in `cwd`**, so a path inside the command is relative to `cwd`, not to `proof.json`: with `"cwd": "../../.."` the command above names `test/proof/{scenario}.ts` from the repo root. `{scenarios}` is the scenarios folder as an absolute path (in a variant, the scratch checkout's), so `node "{scenarios}/{scenario}.js"` works whatever `cwd` is.
+- The runner starts the command once per seed, with `PROOF_SCENARIO`, `PROOF_SEED`, `PROOF_TRACE` (the file to write) and, when known, `PROOF_BASE` (the ref the run compares against; see `check: cmd`) in the environment, and `{scenario}`, `{seed}`, `{trace}` and `{scenarios}` replaced in the command. A scenario that exits non-zero or times out fails every rule that uses it, with its last error line as the evidence.
 - **Exit 77 means "can't run here".** A scenario that needs something the machine doesn't have (a build, a tool, a device) exits with 77 and says why on its last line of output, e.g. `PROOF_BUILD_OLD is not set`. Its rules come back can't run with that line as the reason: not met, not failed. It's the convention test runners like automake use for "skipped".
 - The scenarios live with the code they drive (for example under its `test/proof/`), because they use its test helpers. The case only points at them.
 - Node scenarios can use `require(process.env.PROOF_LIB + '/scenario')`, which attaches a file sink and gives a seeded `rng` and the `sim` actor. A Bare scenario attaches its own sink with `trace.attach()`.
+- **Any other runtime (Bun, Deno, TypeScript, another language) needs nothing from proof**: it appends the trace itself to the file named by `PROOF_TRACE`, one JSON object per line in the trace v1 format (section 1), and takes its seed from `PROOF_SEED`. Each line needs `"v": 1`, `actor`, `lseq` (0, 1, 2… per actor) and `type`; `data` (default `{}`), `seq` (0, 1, 2… over the file; its line order when left out), `cause` (`[[actor, lseq], …]`) and `at` are optional. A cut-off last line is ignored. In Bun or TypeScript, without `PROOF_LIB`:
+
+  ```ts
+  import { appendFileSync } from 'node:fs'
+  const file = process.env.PROOF_TRACE!
+  const lseqs = new Map<string, number>()
+  let seq = 0
+  export function emit(actor: string, type: string, data: object = {}, cause?: [string, number][]) {
+    const lseq = (lseqs.get(actor) ?? -1) + 1
+    lseqs.set(actor, lseq)
+    appendFileSync(file, JSON.stringify({ v: 1, seq: seq++, actor, lseq, type, data, ...(cause ? { cause } : {}), at: Date.now() }) + '\n')
+    return [actor, lseq] as [string, number]
+  }
+  ```
+
+  (`proof/trace` itself is plain CommonJS with no dependencies: a runtime that can `require` it may use `trace.attach()` instead.)
 - Every choice a scenario makes (when a device drops, which device sends first) goes through the seeded `rng`, so one seed is one replayable run.
 - **v0 doesn't make the stack deterministic.** Timers and the network inside the stack are still real. `proof replay <case> <scenario> <seed> --times 10` reruns a seed and reports how many distinct traces it produced, so a flaky seed shows up as "4 distinct over 10 runs". Full determinism (an injected clock and an in-process transport) comes later, once rules have shown they catch bugs. Faults and checks do the bug-finding before that.
 

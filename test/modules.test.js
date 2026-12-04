@@ -60,7 +60,7 @@ function workspaceRepo(t, { ignore = '.proof/\nnode_modules/\n' } = {}) {
   write('packages/ui/package.json', '{ "name": "@app/ui", "main": "index.js" }\n')
   write('packages/ui/index.js', "module.exports = 'ui1'\n")
   write('proof/ws/contract.md', CONTRACT)
-  write('proof/ws/proof.json', '{ "command": "node proof/ws/scenarios/{scenario}.js", "cwd": "../.." }\n')
+  write('proof/ws/proof.json', '{ "command": "node {scenarios}/{scenario}.js", "cwd": "../.." }\n')
   write('proof/ws/scenarios/load.js', "const s = require(process.env.PROOF_LIB + '/scenario')()\ns.trace.actor('app').emit('core.loaded', { version: require('core') })\ns.close()\n")
   g('add', '-A')
   g('commit', '-q', '-m', 'core v1')

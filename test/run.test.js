@@ -90,3 +90,18 @@ test('a scenario that hangs is stopped and fails', async (t) => {
   t.is(r.manifest.rules[0].status, 'fail')
   t.ok(/timed out/.test(r.manifest.rules[0].failures[0].reason))
 })
+
+test('a scenario in any runtime writes NDJSON to PROOF_TRACE; {scenarios} finds it whatever the cwd', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-sh-'))
+  t.teardown(() => fs.rmSync(root, { recursive: true, force: true }))
+  const dir = path.join(root, 'proof', 'shell')
+  fs.mkdirSync(path.join(dir, 'scenarios'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'contract.md'), '# Contract: shell@0\n\n## Rules\n\n### SH-01: sent, then applied\n\n- proof: determinism\n- scenario: plain\n\n```check\nmsg.sent {id: $i} before msg.applied {id: $i}\nonce msg.applied\n```\n')
+  // the command runs in cwd (the root, two folders up); scenarios is relative to proof.json
+  fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify({ command: 'sh "{scenarios}/{scenario}.sh"', cwd: '../..', scenarios: 'scenarios' }))
+  // no seq, no data on one line: both optional; the seed isn't used, so seeds stays 1
+  fs.writeFileSync(path.join(dir, 'scenarios', 'plain.sh'), 'printf \'%s\\n\' \'{"v":1,"actor":"phone","lseq":0,"type":"msg.sent","data":{"id":"m1"}}\' \'{"v":1,"actor":"mac","lseq":0,"type":"msg.applied","data":{"id":"m1"},"cause":[["phone",0]]}\' > "$PROOF_TRACE"\n')
+  const r = await runner.run(dir, {})
+  t.alike(status(r.manifest), { 'SH-01': 'pass' }, JSON.stringify(r.manifest.rules[0].reason || ''))
+  t.is(r.manifest.runs, 1)
+})

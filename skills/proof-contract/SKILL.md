@@ -16,6 +16,8 @@ proof/<feature>/<part>/contract.md   facts, open questions, actors, events, rule
 proof/<feature>/<part>/proof.json    how to run the scenarios: command, cwd, scenarios, timeout
 ```
 
+In a part's `proof.json`, `scenarios` and `cwd` are relative to that `proof.json`, but the `command` runs in `cwd`, so paths inside it are relative to `cwd` (use `{scenarios}`, the scenarios folder's absolute path: `"command": "node {scenarios}/{scenario}.js"`). A scenario in another runtime (Bun, TypeScript) writes its trace itself: NDJSON lines `{"v":1,"seq":0,"actor":"phone","lseq":0,"type":"msg.sent","data":{…}}` appended to the file in `PROOF_TRACE`, seeded from `PROOF_SEED`; it needs nothing from proof (see `docs/spec.md`, "Scenarios").
+
 proof writes its run output (manifests, traces, the ci report) under `.proof/` folders, next to each part and at the root. **Make sure the repo's `.gitignore` has the line `.proof/`**, and add it if not: `proof lint` warns when git doesn't ignore them.
 
 A feature that spans repos (an app and its core library, say) is split into **parts**, one per repo. Each repo holds its own part under a feature folder of the same name, and `requirements.md` lives in one of them (the feature's home, usually the consuming app's):
@@ -117,7 +119,7 @@ Fields:
 - `proof`: `determinism` (seeded runs replay), `internals` (the trace shows the right steps in the right order), `real-run` (holds on real devices). `human` marks a rule with no check yet: proof reports it as a **gap**, not met, and `proof ci` fails on it. Use it only to record a rule whose check you can't write yet, and say in the contract what the check would need.
 - `covers`: the ACs this rule proves. Every AC needs at least one rule.
 - `scenario`: one or more names, or `every scenario` for invariants.
-- `seeds`: more for anything racy (30–50), fewer for plain behaviour (1–20).
+- `seeds`: more for anything racy (30–50), fewer for plain behaviour (1–20). A scenario that uses no seed (deterministic, nothing drawn from `PROOF_SEED`) gets `seeds: 1`: more seeds rerun the same run. Say in the scenarios table that it's deterministic.
 - `blocked on` / `assumes`: see open questions.
 - `relies on`: rules in this part (`ID`) or another part (`part/ID`) whose guarantee this rule builds on.
 - `lane`: the lane the rule is judged on, when it isn't `after` (the code as it is). Lanes are defined in the repo's `proof/proof.json` (see proof's `docs/spec.md`, "Lanes, builds and ci"): a `mixed` lane gets an older build of the repo as `PROOF_BUILD_OLD`, an `e2e` lane runs the real app in a sandbox and takes screenshots. A rule is judged only on its lanes' traces, so say which: an invariant that must hold everywhere can list several (`- lane: after, mixed`). Read the lanes the repo has before naming one; `proof lint` errors on a lane that isn't defined, or a scenario the lane doesn't run. Don't name `before` or `bugs`: those run every rule, on its own lanes, against other code. A bug only versions meeting can show (an id or format change one version agrees with itself about) goes under `## Bugs` with a mixed-lane rule as its catcher: `proof prove` puts it back and runs it on that lane, the old build meeting the bugged code.
