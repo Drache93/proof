@@ -305,6 +305,7 @@ How scenarios run. Every part has three built-in lanes: **after** (the default: 
 | `services` | services to start first (below) |
 | `sandbox` | run in a sandbox (below) |
 | `mounts` | `[{ "from", "env", "ro", "to" }]`: a host folder bound into the sandbox (read-only unless `"ro": false`, at its own path unless `to`), its path exported as `env`. Without a sandbox, the env is the host path |
+| `build` | a command (or `{ "run", "timeout" }`, 20 minutes by default) that builds the code under test before the lane runs: in the lane's `cwd` in the checkout it runs (HEAD, or the scratch checkout of before or a bug), outside any sandbox, once per run. An e2e lane that launches a built app needs one, so it never runs a build left from earlier. A build that fails makes the lane's rules can't run, with its first error lines as the reason |
 | `shots` | `true`: screenshots (below) |
 | `e2e` | `true`: an end-to-end lane for `proof ci --e2e`, also implied by `shots` or `sandbox` |
 

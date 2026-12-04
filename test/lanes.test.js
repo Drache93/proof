@@ -301,3 +301,45 @@ test('shots: recordings (gif, webm, mp4) are collected with the pictures', (t) =
   for (const f of ['a.png', 'flow.gif', 'flow.webm', 'notes.txt']) fs.writeFileSync(path.join(d, f), 'x')
   t.alike(lanes.shots(dir).map((x) => [x.name, !!x.recording]), [['a', false], ['flow', true], ['flow', true]])
 })
+
+const BUILT = `# Contract: built@0
+
+## Rules
+
+### B-01: The lane runs on what it built
+- proof: determinism
+- lane: built
+- scenario: probe
+
+\`\`\`ruby check
+expect probe {lane: built}
+\`\`\`
+
+### B-02: A lane whose build fails
+- proof: determinism
+- lane: broken
+- scenario: probe
+
+\`\`\`ruby check
+expect probe {}
+\`\`\`
+`
+
+test('build: a lane builds the code under test where it runs it, first; a failed build is can\'t run, with its error', async (t) => {
+  const { root, dir } = lanesRepo(t, {
+    contract: BUILT,
+    lanes: {
+      built: { build: 'echo made > made.txt' },
+      broken: { build: { run: 'echo "warming up"; echo "error: no compiler here" >&2; exit 3', timeout: 60000 } }
+    }
+  })
+  const ok = await runner.run(dir, { lane: 'built' })
+  t.is(ok.manifest.rules.find((r) => r.id === 'B-01').status, 'pass')
+  t.is(fs.readFileSync(path.join(root, 'proof', 'lanes', 'made.txt'), 'utf8').trim(), 'made', 'built in the lane\'s cwd')
+  const bad = await runner.run(dir, { lane: 'broken' })
+  const r = bad.manifest.rules.find((x) => x.id === 'B-02')
+  t.is(r.status, 'cant-run')
+  t.is(r.reason, 'lane broken: its build failed (exit 3): error: no compiler here')
+  fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify({ command: 'node scenarios/{scenario}.js', lanes: { x: { build: { run: 1 } } } }))
+  t.exception(() => config.load(dir), /"build" is a command, or \{ "run": "<cmd>", "timeout": ms \}/)
+})
