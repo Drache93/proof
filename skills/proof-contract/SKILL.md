@@ -30,6 +30,26 @@ Split by **who owns the behaviour**, not by where it's visible: the picker is th
 
 Read proof's `docs/spec.md` (the check language, rule sets and results) and look at an existing feature under some repo's `proof/` as a worked example before starting, if there is one. Say which part an end-to-end test belongs to (the consuming app's) and what it needs built.
 
+## How the evidence works
+
+Write every rule knowing how it will be proved:
+
+- **A scenario is a test in the feature's repo.** It imports the real code and the repo's own test helpers (a local network, real storage, several devices), and fakes only what the contract says it may, such as a model or an external service. It **records events and asserts nothing**, apart from having run to the end. The contract judges the trace, so a rule can't be passed by asserting less.
+- **A seed drives every choice**: how many, when a fault hits, who comes back first. The same seed is the same run, so every failure can be replayed. Each scenario runs over many seeds, and again under chaos if the repo turns it on.
+- **A trace is one event per line**, each with the actor it happened on, its order on that actor, and what caused it:
+
+  ```jsonc
+  {"v":1,"seq":3,"actor":"mac","lseq":0,"type":"msg.applied","data":{"id":"m0"},"cause":[["phone",1]]}
+  {"v":1,"seq":4,"actor":"sim","lseq":0,"type":"fault.restart","data":{"device":"mac"}}
+  {"v":1,"seq":8,"actor":"mac","lseq":3,"type":"msg.applied","data":{"id":"m0"},"cause":[["phone",3]]}
+  ```
+
+  `forall msg.sent {id: $id}: once msg.applied {id: $id}` fails on that trace with the seed, the check line and event 8. An ordinary test that checks every message arrived would pass, because each one did.
+- **Absence is checked, never for free.** A `never` or `at most` on an event that no run ever emitted reports can't run, not met. Plan a positive control for each such rule: a step where the event must happen.
+- **Rules cross scenarios.** A rule with `scenario: every scenario` is checked on every trace, including ones written for other rules.
+- **Evidence is only as strong as its events.** An event the code emits at the branch it describes (a decision hook, a write) is strong. An event a scenario records about what it observed is as trustworthy as that scenario's code. Prefer events the code emits; use observed (`sim`) events for ground truth such as faults and what the public API returned.
+- **Levels share one contract.** Logic scenarios (one component, neighbours faked), integration scenarios (real components on a local network, under chaos) and end-to-end runs of the real app all emit the same event names, and the same rules judge them. Say which level each rule needs.
+
 ## 1. Requirements
 
 - **Copy what the user gave verbatim** into `requirements.md` under a dated note saying so. Never tidy, reinterpret or fill gaps in it: the contract is where interpretation happens, visibly.
@@ -123,7 +143,7 @@ Use the ```` ```ruby check ```` fence so GitHub highlights it.
 
 ## 6. Scenarios
 
-A table: scenario name, the devices in it, and **what the seed decides** (timing of the fault, which device sends first, whether the old device comes back). The scenarios themselves are written later, next to the code they drive, by the test agent. The contract only names them. Note which test helpers they build on.
+A table: scenario name, the devices in it, its level (logic, integration or end to end), what is real and what is faked, and **what the seed decides** (timing of the fault, which device sends first, whether the old device comes back). The scenarios themselves are written later, next to the code they drive, by the test agent. The contract only names them. Note which test helpers they build on (for a networked feature: the repo's local network or DHT testnet helper), and give each `never` rule's positive control a scenario step.
 
 ## 7. Check it
 

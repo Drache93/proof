@@ -10,7 +10,7 @@
 
 <p align="center">
   <img alt="license: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-26d7c4">
-  <img alt="node >= 20" src="https://img.shields.io/badge/node-%3E%3D20-17aa9a">
+  <img alt="node 20 or later" src="https://img.shields.io/badge/node-%3E%3D20-17aa9a">
   <img alt="tests: brittle" src="https://img.shields.io/badge/tests-brittle-073b35">
   <img alt="1 runtime dependency" src="https://img.shields.io/badge/runtime%20deps-1-26d7c4">
   <img alt="MCP server included" src="https://img.shields.io/badge/MCP-server-17aa9a">
