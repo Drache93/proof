@@ -343,3 +343,13 @@ test('build: a lane builds the code under test where it runs it, first; a failed
   fs.writeFileSync(path.join(dir, 'proof.json'), JSON.stringify({ command: 'node scenarios/{scenario}.js', lanes: { x: { build: { run: 1 } } } }))
   t.exception(() => config.load(dir), /"build" is a command, or \{ "run": "<cmd>", "timeout": ms \}/)
 })
+
+test('before: false: a lane that isn\'t run before the change; a rule only on it says so', async (t) => {
+  const contract = BUILT.replace('- lane: broken', '- lane: built, later').replace('- lane: built\n', '- lane: later\n')
+  const { dir } = lanesRepo(t, { contract, lanes: { built: {}, later: { before: false } } })
+  const parts = [{ dir, name: null, contract: loadContract(path.join(dir, 'contract.md')) }]
+  const b = await variant.runBefore(parts, 'HEAD~1', new Map())
+  const of = (id) => b.rules.filter((r) => r.id === id)
+  t.alike(of('B-01').map((r) => [r.verdict, r.lane]), [['not-run', 'later']], 'only on the lane: says it runs on the change only')
+  t.absent(of('B-02').some((r) => r.lane === 'later'), 'on another lane too: judged there, not marked')
+})
