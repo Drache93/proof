@@ -28,6 +28,8 @@ app-repo/proof/<feature>/app/contract.md       proving only what the app owns
 core-repo/proof/<feature>/core/contract.md     proving only what core owns
 ```
 
+The part away from the requirements pins them in its `proof.json`, so its `covers` are checked on its own: `"requirements": { "from": "<app repo url>", "ref": "<sha>", "path": "proof/<feature>/requirements.md" }`.
+
 Every command and MCP tool names a part as `<feature>/<part>` (`proof bug add <feature>/<part> …`). proof finds cases in `./proof` and `./cases` of the folder it works from and of the repo it's in (`-C <dir>`, or `cwd` in the MCP tools), plus every `--with <repo>` (`with` in MCP); the same feature folder in several repos is one feature. To lint or run a split feature from the app repo: `proof lint <feature> --with <core-repo>`.
 
 Split by **who owns the behaviour**, not by where it's visible: the picker is the app's, the stored choice is wherever it's stored today, routing is core's. Each part only proves its side of the boundary. A rule that depends on another part says `- relies on: core/CORE-04`, and the app's scenarios fake the other side by emitting the events that part guarantees. `proof lint <feature>` checks coverage across all parts and that every `relies on` exists. Use parts as soon as a feature touches two repos; one contract covering both can't be run by either repo's tests.

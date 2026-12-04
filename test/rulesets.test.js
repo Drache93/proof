@@ -444,3 +444,28 @@ forall msg.sent {id: $id}:
   require('../lib/bugs').writeRow(file, { name: 'lost', from: 'fix 3e1a9c0b72d4', caughtBy: ['FMT-01'] })
   t.ok(fs.readFileSync(file, 'utf8').endsWith('## Bugs\n\n| Bug | From | Caught by |\n| --- | --- | --- |\n| lost | fix 3e1a9c0b72d4 | FMT-01 |\n'))
 })
+
+test("a part's requirements may live in another repo, pinned: the ACs it covers must be there, the rest are the other parts'", (t) => {
+  const dir = tmpdir(t, 'proof-req-git-')
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: Object.assign({}, process.env, { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }) }).trim()
+  git('init', '-q')
+  fs.mkdirSync(path.join(dir, 'proof', 'feat'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'proof', 'feat', 'requirements.md'), '# Feat\n\n- **AC1:** One thing.\n- **AC2:** Another, the other part covers it.\n')
+  git('add', '.')
+  git('commit', '-qm', 'one')
+  const sha = git('rev-parse', 'HEAD')
+  const rules = (covers) => '# Contract: c@0\n\n## Rules\n\n### C-01: own\n- proof: determinism\n- covers: ' + covers + '\n- check: cmd `true`\n'
+  const at = (covers, requirements) => repo(t, { 'proof/feat/part/proof.json': { requirements }, 'proof/feat/part/contract.md': rules(covers) })
+  withEnv({ XDG_CACHE_HOME: tmpdir(t, 'proof-cache-'), PROOF_OFFLINE: undefined }, () => {
+    const pinned = { from: 'file://' + dir, ref: sha, path: 'proof/feat/requirements.md' }
+    const met = lintContract(loadContract(part(at('AC1', pinned))))
+    t.alike(met.errors, [])
+    t.absent(met.warnings.some((w) => /requirements/.test(w)), 'no warning about missing requirements')
+    const typo = lintContract(loadContract(part(at('AC1, AC9', pinned))))
+    t.alike(typo.errors, [`C-01: covers AC9, which isn't in file://${dir}@${sha.slice(0, 12)}:proof/feat/requirements.md`])
+  })
+  // a local path, relative to the part's proof.json
+  const local = repo(t, { 'proof/feat/part/proof.json': { requirements: '../../../reqs/requirements.md' }, 'proof/feat/part/contract.md': rules('AC3'), 'reqs/requirements.md': '- **AC1:** One.\n' })
+  t.alike(lintContract(loadContract(part(local))).errors, [`C-01: covers AC3, which isn't in ${path.join(local, 'reqs', 'requirements.md')}`])
+  t.exception(() => loadContract(part(at('AC1', { from: 'file://' + dir, ref: 'main', path: 'x.md' }))), /requirements file:.* has ref "main"; pin a full 40-character commit sha/)
+})
